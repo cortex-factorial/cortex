@@ -20,6 +20,9 @@ We ran our own work on this before we packed it for you: software, accounting, w
 
 Windows PowerShell, from the repository folder. You need Git, Rust, a C compiler and Claude Code.
 
+<details>
+<summary>What you run</summary>
+
 ```powershell
 cargo build --release --target-dir target
 $Cortex = "$env:USERPROFILE\cortex"; New-Item -ItemType Directory -Force "$Cortex\.cotx" | Out-Null
@@ -27,6 +30,8 @@ Copy-Item target\release\cotx.exe "$Cortex\.cotx\"; Copy-Item -Recurse departmen
 $env:Path = "$Cortex\.cotx;$env:Path"
 cotx init accounting-office
 ```
+
+</details>
 
 More on PATH, hooks and upgrades: [install guide](docs/install.md). Then open a chat in one of the folders it prints: [your first day](docs/first-day.md).
 
@@ -40,7 +45,7 @@ Open the chat of your assistant room and say it in your own words:
 You type no commands. The room turns your words into a ticket, with what you expect to see, and hands it to the orchestrator, who does it or passes it on. You open each room's chat once; after that the rooms can wake each other with the ticket number. [How it works](docs/how-it-works.md)
 
 <details>
-<summary>What the room writes for you</summary>
+<summary>What the rooms run</summary>
 
 ```powershell
 cotx issue --as MAG --to ORC --in shop/site `
@@ -75,7 +80,7 @@ Every praxis is made of four parts. This is what they look like in the accountin
 
 A flow is a relay between rooms. Here is one from `software-house`:
 
-<img src="art/relay.svg" width="100%" alt="A customer reports a fault: the Bridge (BRG) takes the card, Customer service (SVC) sorts the fault, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends it and DevOps (DVO) puts it live. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it.">
+<img src="art/relay.svg" width="100%" alt="A customer reports a fault: the Bridge (BRG) takes the card, Customer service (SVC) reproduces the fault first, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends and tests it, and DevOps (DVO) prepares the release, asks you, and puts it live only after your yes. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it.">
 
 Pick the one that is closest to your work:
 
@@ -126,9 +131,14 @@ Changing a rule adds a new row and keeps the old one. In normal use `cotx` neith
 
 Need a kitchen? Make `.cotx\departments\kitchen\agent.json` in your Cortex home, say who lives there, then:
 
+<details>
+<summary>What you run</summary>
+
 ```powershell
 cotx init kitchen
 ```
+
+</details>
 
 You can add a whole praxis of your own with one small file.
 
