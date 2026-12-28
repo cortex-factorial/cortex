@@ -1,4 +1,4 @@
-<p align="center"><img src="art/hero.jpg" width="100%" alt="Cortex Harness: a pixel-art cavern with a glowing blue core in the middle, lamp-lit department chambers around it, and small workers carrying tickets along glowing paths. A shared memory and ticket ledger for your Claude Code chats."></p>
+<p align="center"><img src="art/hero.jpg" width="100%" alt="Cortex Harness: a pixel-art cavern with a glowing blue core in the middle, lamp-lit department chambers around it, and small workers carrying tickets along glowing paths. On a ledge above them stands a girl in a white coat and glasses, holding a glowing tablet. A shared memory and ticket ledger for your Claude Code chats."></p>
 
 I had about twenty AI rooms working for me, and I was the only one who remembered anything. So I built them a memory I could check. Twelve weeks later, sixty-two rooms had worked in it.
 
@@ -86,17 +86,17 @@ Every praxis is made of four parts. This is what they look like in the accountin
 
 A flow is a relay between rooms. Here is one from `software-house`:
 
-<img src="art/relay.svg" width="100%" alt="A customer reports an issue: the Bridge (BRG) takes the card, Customer service (SVC) reproduces the issue first, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends and tests it, and DevOps (DVO) prepares the release, asks you, and puts it live only after your yes. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it. Skills: software-ticket and software-review for the lead, software-build and eng-verify for the developer, devops-place-key for DevOps.">
+<img src="art/relay.svg" width="100%" alt="A customer reports an issue: the Bridge (BRG) takes the card, Customer service (SVC) reproduces the issue first, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends and tests it, and DevOps (DVO) prepares the release, asks you, and puts it live only after your yes. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it. Skills: bridge-card for the Bridge, service-handoff and service-reply for Customer service, software-ticket and software-review for the lead, software-build and eng-verify for the developer, devops-place-key for DevOps.">
 
-The Bridge and Customer service carry no skill of their own: their flows and rules say what to do. The other three also have a skill for the part that takes a method.
+Each room brings skills for its own part. `bridge-card` is how a card is read and answered, `service-handoff` how a report is tried and passed on, `service-reply` how the customer is answered. With `eng-verify` the developer compiles, lints and runs every test before handing the work back.
 
 Pick the one that is closest to your work:
 
 | Praxis | Its own department | Roles | Flows | Rules | Skills |
 |---|---|---|---|---|---|
-| `accounting-office` | accounting: documents, invoices, month-end | 7 | 15 | 46 | 3 |
-| `software-house` | software and DevOps: build, fix, test, release | 9 | 18 | 58 | 8 |
-| `web-studio` | web: pages, posts, sales material | 7 | 14 | 49 | 13 |
+| `accounting-office` | accounting: documents, invoices, month-end | 7 | 15 | 46 | 6 |
+| `software-house` | software and DevOps: build, fix, test, release | 9 | 18 | 58 | 11 |
+| `web-studio` | web: pages, posts, sales material | 7 | 14 | 49 | 16 |
 
 All three also bring your assistant, the orchestrator, a project room that keeps a client's work together over weeks, customer support, and a bridge to an outside board. It is all plain JSON and Markdown: read it, change it, add your own.
 
