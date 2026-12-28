@@ -1,6 +1,6 @@
 # Departments
 
-A praxis is a mini harness for one line of work: its roles, flows, rules and skills. The name is Greek for doing. The shipped ones, each installed with `cotx init <name>`:
+A praxis (πρᾶξις) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing. The shipped ones, each installed with `cotx init <name>`:
 
 | Praxis | Departments |
 |---|---|
