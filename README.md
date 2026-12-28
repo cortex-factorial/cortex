@@ -86,7 +86,9 @@ Every praxis is made of four parts. This is what they look like in the accountin
 
 A flow is a relay between rooms. Here is one from `software-house`:
 
-<img src="art/relay.svg" width="100%" alt="A customer reports a fault: the Bridge (BRG) takes the card, Customer service (SVC) reproduces the fault first, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends and tests it, and DevOps (DVO) prepares the release, asks you, and puts it live only after your yes. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it.">
+<img src="art/relay.svg" width="100%" alt="A customer reports an issue: the Bridge (BRG) takes the card, Customer service (SVC) reproduces the issue first, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends and tests it, and DevOps (DVO) prepares the release, asks you, and puts it live only after your yes. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it. Skills: software-ticket and software-review for the lead, software-build and eng-verify for the developer, devops-place-key for DevOps.">
+
+The Bridge and Customer service carry no skill of their own: their flows and rules say what to do. The other three also have a skill for the part that takes a method.
 
 Pick the one that is closest to your work:
 
