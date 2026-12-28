@@ -68,14 +68,14 @@ Every praxis is made of four parts. This is what they look like in the accountin
 
 | Part | What it settles | For example |
 |---|---|---|
-| **Role** | who does what, and what they may not do | `ACK` opens the document and compares every number; it never enters one. `ACL` enters them; it never says its own entry is right. |
-| **Flow** | in which case who hands work to whom, and who gets it back | a receipt comes in: `ACK` orders → `ACL` drafts → `ACK` compares it with the paper → wrong: back to `ACL`; right: `ACL` enters it |
+| **Role** | who does what, and what they may not do | The books checker (`ACK`) opens the document and compares every number; it never enters one. The bookkeeper (`ACL`) enters them; it never says its own entry is right. |
+| **Flow** | in which case who hands work to whom, and who gets it back | a receipt comes in: the books checker orders → the bookkeeper drafts → the books checker compares it with the paper → wrong: back to the bookkeeper; right: the bookkeeper enters it |
 | **Rule** | what holds in every step, and why | every sum is worked out twice, in two ways; no room pays or transfers anything |
-| **Skill** | how one room does its own part well | `read-document`: how `ACL` reads a long document |
+| **Skill** | how one room does its own part well | `read-document`: how the bookkeeper reads a long document |
 
 A flow is a relay between rooms. Here is one from `software-house`:
 
-<img src="art/relay.svg" width="100%" alt="A customer reports a fault: BRG takes the card, SVC sorts the fault, SWL splits and checks the work, SWD mends it and DVO puts it live. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it.">
+<img src="art/relay.svg" width="100%" alt="A customer reports a fault: the Bridge (BRG) takes the card, Customer service (SVC) sorts the fault, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends it and DevOps (DVO) puts it live. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it.">
 
 Pick the one that is closest to your work:
 
