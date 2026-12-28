@@ -7,7 +7,7 @@ cargo build --release
 cargo test
 ```
 
-The tests have only been run on Windows. They copy `departments\`, `praxis\` and `skills\` into throwaway homes, so a change there can make a test fail.
+The tests have only been run on Windows. They copy `praxis\` and `skills\` into throwaway homes, so a change there can make a test fail.
 
 ## One matter per commit
 
@@ -21,7 +21,7 @@ Code holds no comments. Names and tests say what it does.
 
 | What | Where |
 |---|---|
-| rooms, rules, flows, permissions, tool names | `departments\<department>\` |
+| rooms, rules, flows, permissions, tool names | `praxis\departments\<department>\` |
 | which departments come together as a praxis | `praxis\<name>.json` |
 | instructions for doing a kind of work | `skills\<name>\` |
 | what the program must enforce: states, who may do a step, masking, storage, commands, hooks | `src\` |

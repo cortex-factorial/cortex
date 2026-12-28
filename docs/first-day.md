@@ -2,7 +2,7 @@
 
 One small order with the praxis `software-house`, meant for a first sitting of about 15 minutes (not timed).
 
-A praxis is a mini harness for one line of work: its roles, flows, rules and skills. It is named after *prâxis*, the Greek word for doing.
+A praxis (*prâxis*) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing.
 
 How to read this page: the `cotx` commands were run. **What a chat says or does is described from the department files, not seen**: this page was written without running Claude Code.
 

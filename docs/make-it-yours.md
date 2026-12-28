@@ -35,7 +35,7 @@ cotx set room:SWT --as ORC --in projects/software/tester --title "Tester" --body
 
 This example was installed and its cards were printed. Make these files under `<home>\.cotx`.
 
-`departments\kitchen\agent.json`:
+`praxis\departments\kitchen\agent.json`:
 
 ```json
 { "suits": "planning meals and shopping lists",
@@ -46,7 +46,7 @@ This example was installed and its cards were printed. Make these files under `<
   "projects": [{"id":"kitchen","owner":"KIT"}] }
 ```
 
-`departments\kitchen\rule.json`:
+`praxis\departments\kitchen\rule.json`:
 
 ```json
 [
@@ -55,7 +55,7 @@ This example was installed and its cards were printed. Make these files under `<
 ]
 ```
 
-`departments\kitchen\flow\menu.json`:
+`praxis\departments\kitchen\flow\menu.json`:
 
 ```json
 { "flow": "menu",
@@ -67,7 +67,7 @@ This example was installed and its cards were printed. Make these files under `<
   ] }
 ```
 
-`departments\kitchen\skill.json`:
+`praxis\departments\kitchen\skill.json`:
 
 ```json
 ["menu-card"]
@@ -104,7 +104,7 @@ How the files are read:
 
 ## Change which secret files a room may not read
 
-Each room's `.claude\settings.json` has a `permissions.deny` list; you can add or remove lines. `init` copies it from `<home>\.cotx\departments\core\deny.json` into rooms that have no settings file yet, and leaves a file that is there as it is, so what you removed stays removed.
+Each room's `.claude\settings.json` has a `permissions.deny` list; you can add or remove lines. `init` copies it from `<home>\.cotx\praxis\departments\core\deny.json` into rooms that have no settings file yet, and leaves a file that is there as it is, so what you removed stays removed.
 
 ```json
 "Read(//**/secret-notes.txt)"
@@ -116,7 +116,7 @@ The list stops Claude Code's file tools and the shell commands it recognises, su
 
 ## A praxis of your own
 
-A praxis is a mini harness for one line of work: its roles, flows, rules and skills. It is named after *prâxis*, the Greek word for doing. A file `<home>\.cotx\praxis\<name>.json` names the departments that come together. With the `kitchen` department above, make `praxis\home-kitchen.json`:
+A praxis (*prâxis*) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing. A file `<home>\.cotx\praxis\<name>.json` names the departments that come together. With the `kitchen` department above, make `praxis\home-kitchen.json`:
 
 ```json
 { "suits": "meals for a household, planned over weeks",
@@ -150,7 +150,7 @@ cotx init service software bridge
 | Safe | Why |
 |---|---|
 | `set` on a rule or flow | the older text stays |
-| adding your own folder under `.cotx\departments` and `.cotx\skills`, or your own file under `.cotx\praxis` | upgrades keep it |
+| adding your own folder under `.cotx\praxis\departments` and `.cotx\skills`, or your own file under `.cotx\praxis` | upgrades keep it |
 | running `init` again | it adds what is missing |
 
 | Breaks things | What happens |
@@ -159,7 +159,7 @@ cotx init service software bridge
 | `set room:...` with another `--in` | chats in the old folder are no longer that room |
 | leaving `kind: assistant` out of the assistant room's body | it no longer sees questions asked in other chats |
 | a room added with `set` alone | no folder and no hooks |
-| removing `core`, `myelin` or `orc` from `.cotx\departments` | a new home lacks those rules and rooms, without a warning |
+| removing `core`, `myelin` or `orc` from `.cotx\praxis\departments` | a new home lacks those rules and rooms, without a warning |
 | a JSON mistake in a department file | `init` stops with `malformed JSON` and names no file |
 | editing shipped departments or praxis files | the next upgrade replaces them |
 | editing or deleting `ledger.db` | history and rooms are lost or changed |

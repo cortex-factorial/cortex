@@ -23,7 +23,7 @@ Choose a folder to be your Cortex home. Do not use your user folder itself. Ever
 $Cortex = "$env:USERPROFILE\cortex"
 New-Item -ItemType Directory -Force "$Cortex\.cotx" | Out-Null
 Copy-Item target\release\cotx.exe "$Cortex\.cotx\"
-Copy-Item -Recurse departments, praxis, skills "$Cortex\.cotx\"
+Copy-Item -Recurse praxis, skills "$Cortex\.cotx\"
 ```
 
 These copy commands are for a first install. For an existing home see Upgrade.
@@ -40,7 +40,7 @@ To keep it, add the full path of `.cotx` to the Path variable in "Edit environme
 
 ## Create the home
 
-A praxis is a mini harness for one line of work: its roles, flows, rules and skills. It is named after *prâxis*, the Greek word for doing. It is made of departments; a department is rooms, rules, flows and skills.
+A praxis (*prâxis*) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing. It is made of departments; a department is rooms, rules, flows and skills.
 
 ```powershell
 cotx init
@@ -50,7 +50,7 @@ cotx me --as MAG
 
 The first line lists each praxis with its departments, then the departments. The second installs what you name, a praxis or single departments, with `core`, `myelin` and `orc`. The third shows that the ledger answers.
 
-`init` creates the ledger, a folder for each room, the skills under `.claude\skills` and a `CLAUDE.md` at the top of the home. A `CLAUDE.md` that is already there is left as it is; add the lines of `departments\CLAUDE.template.md` to it yourself. You can run `init` again with more names.
+`init` creates the ledger, a folder for each room, the skills under `.claude\skills` and a `CLAUDE.md` at the top of the home. A `CLAUDE.md` that is already there is left as it is; add the lines of `praxis\departments\CLAUDE.template.md` to it yourself. You can run `init` again with more names.
 
 ## The two hooks
 
@@ -73,7 +73,7 @@ If the file already has `SessionStart` or `UserPromptSubmit`, add the inner `{ "
 
 ## Secret files a room may not read
 
-The same file holds `permissions.deny` rules, taken from `<home>\.cotx\departments\core\deny.json`. They name `.env` and its usual variants (not `.env.example`), private keys (`*.pem`, `*.key`, `*.ppk`, `*.p12`, `*.pfx`, `id_rsa`, `id_ed25519` and the like), `credentials.json`, `.git-credentials`, and your `.ssh`, `.aws`, `.azure`, `.kube` and `gcloud` folders. How the rules work: [Claude Code permissions](https://code.claude.com/docs/en/permissions).
+The same file holds `permissions.deny` rules, taken from `<home>\.cotx\praxis\departments\core\deny.json`. They name `.env` and its usual variants (not `.env.example`), private keys (`*.pem`, `*.key`, `*.ppk`, `*.p12`, `*.pfx`, `id_rsa`, `id_ed25519` and the like), `credentials.json`, `.git-credentials`, and your `.ssh`, `.aws`, `.azure`, `.kube` and `gcloud` folders. How the rules work: [Claude Code permissions](https://code.claude.com/docs/en/permissions).
 
 **What it stops**, going by that documentation (not yet tried with a live chat):
 
@@ -99,7 +99,6 @@ Close the chats. Get the new source, build it as above, then:
 
 ```powershell
 Copy-Item -Force target\release\cotx.exe "$Cortex\.cotx\"
-Copy-Item -Recurse -Force departments\* "$Cortex\.cotx\departments\"
 Copy-Item -Recurse -Force praxis\* "$Cortex\.cotx\praxis\"
 Copy-Item -Recurse -Force skills\* "$Cortex\.cotx\skills\"
 cotx init software-house
@@ -111,7 +110,7 @@ In the last line name everything you installed.
 |---|---|
 | The program | replaced |
 | The ledger and its history | kept |
-| Files in `.cotx\departments`, `.cotx\praxis` and `.cotx\skills` that came with Cortex | replaced, your edits to them included |
+| Files in `.cotx\praxis` and `.cotx\skills` that came with Cortex | replaced, your edits to them included |
 | Your own departments, praxis files and skills there | kept |
 | Rooms, rules and flows that are new in the departments | added |
 | Rooms, rules and flows already in the ledger, also if the department text changed | not changed |

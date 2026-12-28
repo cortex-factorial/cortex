@@ -1,6 +1,6 @@
 # Departments
 
-A praxis is a mini harness for one line of work: its roles, flows, rules and skills. It is named after *prâxis*, the Greek word for doing. The shipped ones, each installed with `cotx init <name>`:
+A praxis (*prâxis*) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing. The shipped ones, each installed with `cotx init <name>`:
 
 | Praxis | Departments |
 |---|---|
@@ -10,7 +10,7 @@ A praxis is a mini harness for one line of work: its roles, flows, rules and ski
 
 A **flow** says, for one case, which room hands work to which, and to whom it goes back when a check fails. A **skill** says how one room does its own part. A **rule** holds in every step.
 
-What each department in `departments/` holds. `core`, `myelin` and `orc` come with every `cotx init`. The text of flow steps is copied from the department files: it is what the rooms are told, not something the program enforces. In it, "lead" is the department's lead room, "worker" a child room or subagent, and "owner" is you. Every room of a department gets all its flows.
+What each department in `praxis/departments/` holds. `core`, `myelin` and `orc` come with every `cotx init`. The text of flow steps is copied from the department files: it is what the rooms are told, not something the program enforces. In it, "lead" is the department's lead room, "worker" a child room or subagent, and "owner" is you. Every room of a department gets all its flows.
 
 [core](#core) · [myelin](#myelin) · [orc](#orc) · [project](#project) · [software](#software) · [service](#service) · [bridge](#bridge) · [accounting](#accounting) · [web](#web)
 

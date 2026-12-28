@@ -76,7 +76,7 @@ A hook that fails prints a line and lets the chat go on.
 | `.cotx\backup\` | one copy of the ledger a day, the last 14 |
 | `.cotx\chats\` | which room each chat is |
 | `.cotx\waiting\` | prompts not yet stored |
-| `.cotx\departments\`, `.cotx\praxis\`, `.cotx\skills\` | what `init` reads and copies |
+| `.cotx\praxis\`, `.cotx\skills\` | what `init` reads and copies |
 | `.claude\skills\` | the installed skills |
 | `CLAUDE.md` | the first instructions for every chat in the home |
 | `projects\<room folder>\` | the room's files and its `.claude\settings.json` |

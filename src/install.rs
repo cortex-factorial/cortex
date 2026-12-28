@@ -10,8 +10,8 @@ use crate::{Entry, Error, Kind, Result, TITLE_LIMIT, create, open, put, refuse, 
 pub fn init(file: &Path, names: &[String]) -> Result<String> {
     let lost = |cause: Io| Error::Refused(format!("init stopped: {cause}"));
     let file = std::path::absolute(file).map_err(lost)?;
-    let departments = file.with_file_name("departments");
     let praxis = file.with_file_name("praxis");
+    let departments = praxis.join("departments");
     let memory = Connection::open_in_memory()?;
     if names.is_empty() {
         let mut sets = Vec::new();
@@ -121,7 +121,7 @@ fn load(
     folders: &mut Vec<String>,
 ) -> Result<String> {
     let lost = |cause: Io| Error::Refused(format!("loading {name} stopped: {cause}"));
-    let from = file.with_file_name("departments").join(name);
+    let from = file.with_file_name("praxis").join("departments").join(name);
     let home = file.parent().and_then(Path::parent).unwrap_or(file);
     let read = |part: &str| match fs::read_to_string(from.join(part)) {
         Ok(text) => Ok(Some(text)),

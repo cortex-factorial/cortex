@@ -52,7 +52,7 @@ impl Home {
         let home = top.join("บ้าน ของ ฉัน");
         fs::create_dir_all(home.join(".cotx")).unwrap();
         let source = Path::new(env!("CARGO_MANIFEST_DIR"));
-        for part in ["departments", "praxis", "skills"] {
+        for part in ["praxis", "skills"] {
             copy(&source.join(part), &home.join(".cotx").join(part));
         }
         fs::copy(BINARY, home.join(".cotx").join(Home::program())).unwrap();
@@ -289,8 +289,13 @@ fn a_set_the_owner_writes_installs() {
 #[test]
 fn no_shipped_set_has_the_name_of_a_department() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let departments = source.join("departments");
-    for path in files(&source.join("praxis")) {
+    let praxis = source.join("praxis");
+    let departments = praxis.join("departments");
+    assert!(departments.join("core").is_dir());
+    for path in files(&praxis)
+        .into_iter()
+        .filter(|path| path.parent() == Some(praxis.as_path()))
+    {
         let name = path.file_stem().unwrap();
         assert!(!departments.join(name).exists(), "{name:?}");
     }
@@ -356,7 +361,7 @@ fn software_alone_brings_core_orc_rooms_settings_and_skills() {
     }
     assert_eq!(
         home.read("CLAUDE.md"),
-        home.read(".cotx/departments/CLAUDE.template.md")
+        home.read(".cotx/praxis/departments/CLAUDE.template.md")
     );
     assert!(
         home.home
@@ -578,7 +583,7 @@ fn a_backup_that_fails_says_so_and_the_start_goes_on() {
 #[test]
 fn every_department_loads_and_nothing_is_lost_to_masking() {
     let home = Home::new();
-    let names: Vec<String> = files(&home.home.join(".cotx/departments"))
+    let names: Vec<String> = files(&home.home.join(".cotx/praxis/departments"))
         .into_iter()
         .filter(|path| path.join("agent.json").is_file())
         .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())

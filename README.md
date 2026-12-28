@@ -1,8 +1,8 @@
-<p align="center"><img src="art/hero.jpg" width="100%" alt="Cortex: a pixel-art cavern with a glowing blue core in the middle, lamp-lit department chambers around it, and small workers carrying tickets along glowing paths. A shared memory and ticket ledger for your Claude Code chats."></p>
+<p align="center"><img src="art/hero.jpg" width="100%" alt="Cortex Harness: a pixel-art cavern with a glowing blue core in the middle, lamp-lit department chambers around it, and small workers carrying tickets along glowing paths. A shared memory and ticket ledger for your Claude Code chats."></p>
 
 I had about twenty AI rooms working for me, and I was the only one who remembered anything. So I built them a memory I could check. Twelve weeks later, sixty-two rooms had worked in it.
 
-**Cortex is one Rust program, `cotx`, that gives your Claude Code chats ("rooms") a shared record of what was ordered, who did it, who checked it and why.**
+**Cortex Harness is one Rust program, `cotx`, that gives your Claude Code chats ("rooms") a shared record of what was ordered, who did it, who checked it and why.**
 
 It is a work tool, not a game. The cave is just how we picture it.
 
@@ -13,7 +13,7 @@ It is a work tool, not a game. The cave is just how we picture it.
 
 We ran our own work on this before we packed it for you: software, accounting, websites and marketing. In twelve weeks, 2,446 orders from me became 7,234 tickets. 6,328 were checked and closed. Work was sent back 669 times.
 
-<sub>Counted from our own ledger, 3 October to 28 December 2026. That ledger is the older in-house system Cortex 1.00 was rebuilt from. The numbers show how much we used it, not that it beats another tool.</sub>
+<sub>Counted from our own ledger, 3 October to 28 December 2026. That ledger is the older in-house system Cortex Harness 1.00 was rebuilt from. The numbers show how much we used it, not that it beats another tool.</sub>
 
 <img src="art/banner-dig.png" width="100%" alt="Dig your first chamber">
 <img src="art/scene-dig.svg" width="100%" alt="A worker breaks through the rock with a pickaxe while another hangs the first lamp in a new chamber.">
@@ -26,7 +26,7 @@ Windows PowerShell, from the repository folder. You need Git, Rust, a C compiler
 ```powershell
 cargo build --release --target-dir target
 $Cortex = "$env:USERPROFILE\cortex"; New-Item -ItemType Directory -Force "$Cortex\.cotx" | Out-Null
-Copy-Item target\release\cotx.exe "$Cortex\.cotx\"; Copy-Item -Recurse departments, praxis, skills "$Cortex\.cotx\"
+Copy-Item target\release\cotx.exe "$Cortex\.cotx\"; Copy-Item -Recurse praxis, skills "$Cortex\.cotx\"
 $env:Path = "$Cortex\.cotx;$env:Path"
 cotx init accounting-office
 ```
@@ -67,7 +67,7 @@ The room that does the work cannot pass it. Only the room that asked can check o
 <img src="art/banner-pick.png" width="100%" alt="Pick your praxis">
 <img src="art/scene-wing.svg" width="100%" alt="A whole wing of the cave behind one archway: several connected lamp-lit chambers with workers in each, and a glowing path leading back to the core.">
 
-A **praxis** is a mini harness for one line of work: the roles, flows, rules and skills that turn a few chats into a working team. Cortex is the harness; the praxis is the part you swap. It is named after *prâxis*, the Greek word for doing, which neurology also uses for the brain's skill of carrying out a learned action.
+A **praxis** (*prâxis*) is a mini harness for one line of work: the roles, flows, rules and skills that turn a few chats into a working team. Cortex is the harness; the praxis is the part you swap. It is named after the Greek word for doing, which neurology also uses for the brain's skill of carrying out a learned action.
 
 Every praxis is made of four parts. This is what they look like in the accounting department:
 
@@ -93,12 +93,13 @@ Pick the one that is closest to your work:
 All three also bring your assistant, the orchestrator, a project room that keeps a client's work together over weeks, customer support, and a bridge to an outside board. It is all plain JSON and Markdown: read it, change it, add your own.
 
 ```text
-departments/accounting/
-  agent.json     roles
-  flow/          document.json  invoice.json  month-end.json
-  rule.json      rules, each with its reason
-  skill.json     the skills it uses
-praxis/accounting-office.json     which departments belong together
+praxis/
+  accounting-office.json     which departments belong together
+  departments/accounting/
+    agent.json     roles
+    flow/          document.json  invoice.json  month-end.json
+    rule.json      rules, each with its reason
+    skill.json     the skills it uses
 ```
 
 Only want one department? That works too: `cotx init web`. [Meet the departments](docs/departments.md)
@@ -129,7 +130,7 @@ Changing a rule adds a new row and keeps the old one. In normal use `cotx` neith
 <img src="art/banner-build.png" width="100%" alt="Build your own chamber">
 <img src="art/scene-build.svg" width="100%" alt="Workers unroll a blueprint and carry beams and a stove into a freshly dug kitchen chamber as a new glowing path is connected.">
 
-Need a kitchen? Make `.cotx\departments\kitchen\agent.json` in your Cortex home, say who lives there, then:
+Need a kitchen? Make `.cotx\praxis\departments\kitchen\agent.json` in your Cortex home, say who lives there, then:
 
 <details>
 <summary>What you run</summary>
@@ -158,6 +159,6 @@ Read [KNOWN-ISSUES.md](KNOWN-ISSUES.md) before you start. Questions: [FAQ](docs/
 
 <p align="center"><img src="art/icon.png" width="72" alt="Cortex Factorial"><br><b>MIT License</b></p>
 
-Cortex is MIT licensed ([LICENSE](LICENSE)); skills made by others keep their own terms ([THIRD_PARTY.md](THIRD_PARTY.md)).
+Cortex Harness is MIT licensed ([LICENSE](LICENSE)); skills made by others keep their own terms ([THIRD_PARTY.md](THIRD_PARTY.md)).
 
 Designed and directed by me. Code written with Claude, under the same ledger it was building.
