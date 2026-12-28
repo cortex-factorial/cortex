@@ -7,12 +7,13 @@ A praxis (*prâxis*) is a mini harness for one kind of workplace: its roles, flo
 | `accounting-office` | [accounting](#accounting), [project](#project), [service](#service), [bridge](#bridge) |
 | `software-house` | [software](#software), [project](#project), [service](#service), [bridge](#bridge) |
 | `web-studio` | [web](#web), [project](#project), [service](#service), [bridge](#bridge) |
+| `fde` | [setup](#setup): for building a harness of your own for a client |
 
 A **flow** says, for one case, which room hands work to which, and to whom it goes back when a check fails. A **skill** says how one room does its own part. A **rule** holds in every step.
 
 What each department in `praxis/departments/` holds. `core`, `myelin` and `orc` come with every `cotx init`. The text of flow steps is copied from the department files: it is what the rooms are told, not something the program enforces. In it, "lead" is the department's lead room, "worker" a child room or subagent, and "owner" is you. Every room of a department gets all its flows.
 
-[core](#core) · [myelin](#myelin) · [orc](#orc) · [project](#project) · [software](#software) · [service](#service) · [bridge](#bridge) · [accounting](#accounting) · [web](#web)
+[core](#core) · [myelin](#myelin) · [orc](#orc) · [project](#project) · [software](#software) · [service](#service) · [bridge](#bridge) · [accounting](#accounting) · [web](#web) · [setup](#setup)
 
 ## core
 
@@ -470,5 +471,29 @@ Tools on the room cards: browser, three, sculta.
 | `web-threejs-renderer` | three.js, a browser |
 | `web-threejs-performance` | three.js, a browser |
 | `web-hairline` | Node, Chrome, `playwright-core` (installed from npm by the skill) |
+
+## setup
+
+Building a harness that fits one client: roles, flows, tools, measuring and installing. It adds no room: the assistant (MAG) gets one flow, one rule and one skill. Not tried in a live chat yet.
+
+### setup: flow harness
+
+When: a harness is to be set up or changed for a client.
+
+1. **ask** (MAG, skill `fde-harness`): setup.md in this folder read; the seven questions answered in the owner's words, two or three at a time, in work/<client>/brief.md; what nobody knows yet is written as open.
+2. **recommend** (MAG, skill `fde-harness`): work/<client>/harness.md, one page: roles, flows, rules, skills, tools, measures, install; each with keep, change, new or leave out, and why; the smallest set that does the first job; the owner's yes, then cotx log --kind decision --title "harness agreed: <client>". If it fails, go back to *ask*.
+3. **build** (MAG): one cotx issue to ORC with harness.md in the body: a department folder of its own for this client, by build.md of the skill; checked with cotx me --as each new room. If it fails, go back to *recommend*.
+4. **connect** (MAG, skill `fde-harness`): tools one at a time, by tools.md: the owner signs in, a room reads one real thing, nothing is written; what is not connected yet stands in harness.md. If it fails, go back to *recommend*.
+5. **measure** (MAG, skill `fde-harness`): by measure.md: past jobs with a known right answer, run on copies; one line a job, pass or fail, with what was opened; the line agreed before is reached. If it fails, go back to *build*.
+6. **install** (MAG, skill `fde-harness`): by install.md: every line of the list seen on the client's own machine, one real job done there by the client. If it fails, go back to *connect*.
+7. **hand over** (MAG): the client knows who to ask, how to change a rule and how to stop it; the measures are looked at again on a date in the ledger. If it fails, go back to *install*.
+
+### setup: rules
+
+- `setup-first`: The assistant offers the setup at the first message, recommends with reasons, and the owner decides.
+
+| Skill | Outside tools |
+|---|---|
+| `fde-harness` | none |
 
 Sources and licences: [THIRD_PARTY.md](../THIRD_PARTY.md). Changing any of this: [make-it-yours.md](make-it-yours.md).

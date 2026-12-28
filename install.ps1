@@ -72,15 +72,9 @@ $window = [Windows.Markup.XamlReader]::Parse(@'
             <StackPanel><Image x:Name="WebArt"/><TextBlock Text="Web studio" FontSize="17" FontWeight="SemiBold" Margin="4,10,4,2"/><TextBlock Style="{StaticResource Quiet}" Margin="4,0,4,6" FontSize="14" Text="Web sites and sales material"/></StackPanel>
           </RadioButton>
           <RadioButton x:Name="Own" Style="{StaticResource Card}" AutomationProperties.Name="Pick your own">
-            <StackPanel><Image x:Name="OwnArt"/><TextBlock Text="Pick your own" FontSize="17" FontWeight="SemiBold" Margin="4,10,4,2"/><TextBlock Style="{StaticResource Quiet}" Margin="4,0,4,6" FontSize="14" Text="FDE mode: set up a client with only what they need"/></StackPanel>
+            <StackPanel><Image x:Name="OwnArt"/><TextBlock Text="Pick your own" FontSize="17" FontWeight="SemiBold" Margin="4,10,4,2"/><TextBlock Style="{StaticResource Quiet}" Margin="4,0,4,6" FontSize="14" Text="FDE mode: build a harness for a client, with Myelin as your guide"/></StackPanel>
           </RadioButton>
         </UniformGrid>
-        <Border x:Name="Choices" Visibility="Collapsed" Background="#202638" CornerRadius="8" Padding="16,12" Margin="0,16,0,0">
-          <StackPanel>
-            <TextBlock Style="{StaticResource Quiet}" Margin="0,0,0,10" Text="Tick the departments this client needs. The assistant and the orchestrator always come along; tick nothing to start with just those two."/>
-            <WrapPanel x:Name="Departments"/>
-          </StackPanel>
-        </Border>
         <DockPanel Margin="0,20,0,0">
           <Button x:Name="Change" DockPanel.Dock="Right" Content="Change" Padding="14,6"/>
           <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"><Run Foreground="#B8C0D0" Text="Its home: "/><Run x:Name="Place"/></TextBlock>
@@ -96,6 +90,27 @@ $window = [Windows.Markup.XamlReader]::Parse(@'
           <Button x:Name="Go" Style="{StaticResource Main}" Content="Install" IsDefault="True"/>
         </StackPanel>
       </StackPanel>
+      <StackPanel x:Name="Plan" Visibility="Collapsed">
+        <TextBlock Text="What does this client need?" FontSize="24" FontWeight="SemiBold"/>
+        <TextBlock Style="{StaticResource Quiet}" Margin="0,4,0,14" Text="Tick what you know already, or nothing at all. Myelin and ORC move in; Myelin reads your ticks, asks the rest, recommends a setup with reasons, and has it built when you say yes."/>
+        <Border Background="#202638" CornerRadius="8" Padding="16,12" Margin="0,0,0,10"><StackPanel>
+          <TextBlock Text="Roles" FontWeight="SemiBold" Margin="0,0,0,8"/><StackPanel x:Name="Roles"/>
+        </StackPanel></Border>
+        <Border Background="#202638" CornerRadius="8" Padding="16,12" Margin="0,0,0,10"><StackPanel>
+          <TextBlock Text="Tools they work with" FontWeight="SemiBold" Margin="0,0,0,8"/><WrapPanel x:Name="Tools"/>
+          <TextBlock Style="{StaticResource Quiet}" FontSize="13" Text="Nothing is connected now. You sign in to each tool later, one at a time."/>
+        </StackPanel></Border>
+        <Border Background="#202638" CornerRadius="8" Padding="16,12" Margin="0,0,0,10"><StackPanel>
+          <TextBlock Text="How you will know it works" FontWeight="SemiBold" Margin="0,0,0,8"/><WrapPanel x:Name="Measures"/>
+        </StackPanel></Border>
+        <Border Background="#202638" CornerRadius="8" Padding="16,12"><StackPanel>
+          <TextBlock Text="Where it will run" FontWeight="SemiBold" Margin="0,0,0,8"/><WrapPanel x:Name="Places"/>
+        </StackPanel></Border>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+          <Button x:Name="Before" Content="Back"/>
+          <Button x:Name="Build" Style="{StaticResource Main}" Content="Install"/>
+        </StackPanel>
+      </StackPanel>
       <StackPanel x:Name="Work" Visibility="Collapsed" Margin="0,20,0,30">
         <TextBlock x:Name="Step" FontSize="24" FontWeight="SemiBold"/>
         <TextBlock x:Name="Hint" Style="{StaticResource Quiet}" Margin="0,4,0,20"/>
@@ -107,7 +122,7 @@ $window = [Windows.Markup.XamlReader]::Parse(@'
         <TextBlock Margin="0,0,0,8" TextWrapping="Wrap" Text="1.  Open Claude Code. If it was open, close it and open it again."/>
         <TextBlock Margin="0,0,0,8" TextWrapping="Wrap" Text="2.  Start a chat in this folder. Your assistant lives there:"/>
         <Border Background="#202638" CornerRadius="8" Padding="14,10" Margin="24,0,0,10"><TextBox x:Name="Room" IsReadOnly="True" Background="Transparent" Foreground="#7FB2FF" BorderThickness="0" FontFamily="Consolas" TextWrapping="Wrap" AutomationProperties.Name="Folder of your assistant"/></Border>
-        <TextBlock TextWrapping="Wrap" Text="3.  Say what you want, in your own words."/>
+        <TextBlock x:Name="Say" TextWrapping="Wrap" Text="3.  Say what you want, in your own words."/>
         <TextBlock x:Name="PathNote" Style="{StaticResource Quiet}" Margin="0,14,0,0" Visibility="Collapsed"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
           <Button x:Name="Copy" Content="Copy the folder path"/>
@@ -133,7 +148,7 @@ $window = [Windows.Markup.XamlReader]::Parse(@'
 function Get-Part($name) { $window.FindName($name) }
 
 function Show-Page($name) {
-  foreach ($page in 'Pick', 'Work', 'Done', 'Sorry') {
+  foreach ($page in 'Pick', 'Plan', 'Work', 'Done', 'Sorry') {
     (Get-Part $page).Visibility = if ($page -eq $name) { 'Visible' } else { 'Collapsed' }
   }
   $window.Dispatcher.Invoke([Action] {}, 'Background')
@@ -156,11 +171,36 @@ function Show-Place {
   $there = Test-Path -LiteralPath (Join-Path $script:cortex '.cotx\ledger.db')
   (Get-Part 'Place').Text = $script:cortex
   (Get-Part 'Again').Visibility = if ($there) { 'Visible' } else { 'Collapsed' }
-  (Get-Part 'Go').Content = if ($there) { 'Update' } else { 'Install' }
+  $word = if ($there) { 'Update' } else { 'Install' }
+  (Get-Part 'Build').Content = $word
+  (Get-Part 'Go').Content = if ($script:team -eq 'fde') { 'Next' } else { $word }
 }
 
 function Get-Picture($x, $y, $width, $height) {
   New-Object Windows.Media.Imaging.CroppedBitmap $script:cave, (New-Object Windows.Int32Rect $x, $y, $width, $height)
+}
+
+function Add-Choice($panel, $text) {
+  $box = New-Object Windows.Controls.CheckBox
+  $box.Content = $text
+  $box.Foreground = '#F3F4F6'
+  $box.Margin = '0,0,24,8'
+  $null = (Get-Part $panel).Children.Add($box)
+}
+
+function Get-Ticked($boxes) {
+  $ticked = @($boxes | Where-Object IsChecked | ForEach-Object { "- $($_.Content)" })
+  if ($ticked) { $ticked -join "`r`n" } else { '- nothing ticked: ask' }
+}
+
+function Save-Plan($folder) {
+  $file = Join-Path $folder 'setup.md'
+  if (Test-Path -LiteralPath $file) { Move-Item -LiteralPath $file (Join-Path $folder "setup-$(Get-Date -Format 'yyyyMMdd-HHmmss').md") }
+  $roles = (Get-Part 'Roles').Children | ForEach-Object { $_.Children } | Where-Object { $_ -is [Windows.Controls.CheckBox] }
+  $text = '# Ticked at install', '', 'A wish of whoever installed this, not a decision. Nothing below is installed or connected yet.', '',
+    '## Roles', (Get-Ticked $roles), '', '## Tools they work with', (Get-Ticked (Get-Part 'Tools').Children), '',
+    '## How they will know it works', (Get-Ticked (Get-Part 'Measures').Children), '', '## Where it will run', (Get-Ticked (Get-Part 'Places').Children), ''
+  [IO.File]::WriteAllText($file, ($text -join "`r`n"))
 }
 
 function Add-ToPath($folder) {
@@ -185,8 +225,7 @@ function Install-Team($program) {
   } catch {
     return Show-Sorry 'A file could not be copied. If Cortex chats are open, close them and try again.' $_.Exception.Message
   }
-  $names = if ($script:team) { $script:team } else { @('myelin') + @((Get-Part 'Departments').Children | Where-Object IsChecked | ForEach-Object Tag) -join ' ' }
-  $start = New-Object Diagnostics.ProcessStartInfo (Join-Path $cotx 'cotx.exe'), "init $names"
+  $start = New-Object Diagnostics.ProcessStartInfo (Join-Path $cotx 'cotx.exe'), "init $($script:team)"
   $start.UseShellExecute = $false
   $start.CreateNoWindow = $true
   $start.RedirectStandardError = $true
@@ -201,6 +240,10 @@ function Install-Team($program) {
   $said = $init.StandardOutput.ReadToEnd()
   $init.WaitForExit()
   if ($init.ExitCode -ne 0) { return Show-Sorry 'The rooms could not be made.' ($trouble.Result + $said) }
+  if ($script:team -eq 'fde') {
+    try { Save-Plan (Join-Path $script:cortex 'projects\myelin') } catch { return Show-Sorry 'Your ticks could not be saved. The rooms are there; Myelin will ask you instead.' $_.Exception.Message }
+  }
+  (Get-Part 'Say').Text = if ($script:team -eq 'fde') { '3.  Say "Set up this client". Myelin asks, recommends, and has it built when you say yes.' } else { '3.  Say what you want, in your own words.' }
   $note = "The chats call cotx by name. Add this folder to your Path yourself: $cotx"
   if ((Get-Part 'OnPath').IsChecked) {
     try { Add-ToPath $cotx; $note = '' } catch { $note = "Your Path could not be changed. $note" }
@@ -246,20 +289,30 @@ $window.Icon = New-Object Windows.Media.Imaging.BitmapImage (New-Object Uri (Joi
 (Get-Part 'WebArt').Source = Get-Picture 860 241 210 120
 (Get-Part 'OwnArt').Source = Get-Picture 14 118 210 120
 
-(Get-Part 'Software').Add_Checked({ $script:team = 'software-house' })
-(Get-Part 'Accounting').Add_Checked({ $script:team = 'accounting-office' })
-(Get-Part 'Web').Add_Checked({ $script:team = 'web-studio' })
-(Get-Part 'Own').Add_Checked({ $script:team = $null; (Get-Part 'Choices').Visibility = 'Visible' })
-(Get-Part 'Own').Add_Unchecked({ (Get-Part 'Choices').Visibility = 'Collapsed' })
-Get-ChildItem -Directory (Join-Path $source 'praxis\departments') | Where-Object { $_.Name -notin 'core', 'myelin', 'orc' } | ForEach-Object {
-  $box = New-Object Windows.Controls.CheckBox
-  $box.Content = $_.Name.Substring(0, 1).ToUpper() + $_.Name.Substring(1)
-  $box.Tag = $_.Name
-  $box.Foreground = '#F3F4F6'
-  $box.Margin = '0,0,26,6'
-  $box.SetValue([Windows.Automation.AutomationProperties]::AutomationIdProperty, "Department-$($_.Name)")
-  $null = (Get-Part 'Departments').Children.Add($box)
+(Get-Part 'Software').Add_Checked({ $script:team = 'software-house'; Show-Place })
+(Get-Part 'Accounting').Add_Checked({ $script:team = 'accounting-office'; Show-Place })
+(Get-Part 'Web').Add_Checked({ $script:team = 'web-studio'; Show-Place })
+(Get-Part 'Own').Add_Checked({ $script:team = 'fde'; Show-Place })
+Get-ChildItem -Directory (Join-Path $source 'praxis\departments') | Where-Object { $_.Name -notin 'core', 'myelin', 'orc', 'setup' } | ForEach-Object {
+  $line = New-Object Windows.Controls.WrapPanel
+  $title = New-Object Windows.Controls.TextBlock
+  $title.Text = $_.Name.Substring(0, 1).ToUpper() + $_.Name.Substring(1)
+  $title.Foreground = '#B8C0D0'
+  $title.Width = 110
+  $null = $line.Children.Add($title)
+  foreach ($room in (Get-Content -Raw -Encoding UTF8 (Join-Path $_.FullName 'agent.json') | ConvertFrom-Json).rooms) {
+    $box = New-Object Windows.Controls.CheckBox
+    $box.Content = "$($room.name) ($($room.id))"
+    $box.ToolTip = $room.does -join "`r`n"
+    $box.Foreground = '#F3F4F6'
+    $box.Margin = '0,0,24,8'
+    $null = $line.Children.Add($box)
+  }
+  $null = (Get-Part 'Roles').Children.Add($line)
 }
+foreach ($tool in 'Mail', 'Calendar', 'Shared files', 'Task board', 'Team chat', 'Accounting program', 'Code host', 'Build and release', 'Database', 'Design files', 'A program of their own') { Add-Choice 'Tools' $tool }
+foreach ($measure in 'Past jobs with a known right answer', 'Time for a job', 'How often work is sent back', 'Tokens for a job', 'What must never happen') { Add-Choice 'Measures' $measure }
+foreach ($place in 'Built here, moved to the client later', "On one computer of the client", 'On several computers', 'Files must stay in their office') { Add-Choice 'Places' $place }
 (Get-Part 'Change').Add_Click({
   $dialog = New-Object Windows.Forms.FolderBrowserDialog
   $dialog.Description = 'Where should Cortex live? It gets its own "cortex" folder there.'
@@ -270,10 +323,13 @@ Get-ChildItem -Directory (Join-Path $source 'praxis\departments') | Where-Object
     Show-Place
   }
 })
-(Get-Part 'Go').Add_Click({
+function Start-Install {
   $ready = Join-Path $source 'cotx.exe'
   if (Test-Path -LiteralPath $ready) { Install-Team $ready } else { Start-Build }
-})
+}
+(Get-Part 'Go').Add_Click({ if ($script:team -eq 'fde') { Show-Page 'Plan' } else { Start-Install } })
+(Get-Part 'Build').Add_Click({ Start-Install })
+(Get-Part 'Before').Add_Click({ Show-Page 'Pick' })
 (Get-Part 'Cancel').Add_Click({ $window.Close() })
 (Get-Part 'Close').Add_Click({ $window.Close() })
 (Get-Part 'Leave').Add_Click({ $window.Close() })

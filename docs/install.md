@@ -15,7 +15,11 @@ For the zip from the Releases page, only Claude Code and what the skills use. To
 
 Unzip the whole folder first, then double-click `install.cmd`. A window opens: pick your team, check the folder (it suggests `cortex` in your user folder) and press Install. Untick the box if it should not add Cortex to your Path.
 
-Setting up somebody else's office, as a forward deployed engineer does? Choose "Pick your own" (FDE mode) and tick only the departments that client needs. The assistant and the orchestrator always come along. By hand it is `cotx init service web`.
+Setting up somebody else's office, as a forward deployed engineer does? Choose "Pick your own" (FDE mode). A second page asks which roles the client needs, which tools they work with, how you will know it works, and where it will run. Tick what you know, or nothing.
+
+Only the assistant and the orchestrator are installed, with a guide for building a harness. Your ticks are saved in `projects/myelin/setup.md`; nothing is connected. Open the chat of the assistant and say "Set up this client": it reads the ticks, asks the rest, recommends a setup with reasons, and has it built when you say yes. This path has not been tried in a live chat yet.
+
+By hand it is `cotx init fde`. Know already which departments you want? Name them instead: `cotx init service web`.
 
 With the zip from the Releases page nothing is built; from a clone of the repository it builds the program first, and needs the tools above. Run it again to update or to add another praxis.
 

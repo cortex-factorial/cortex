@@ -21,7 +21,7 @@ We ran our own work on this before we packed it for you: software, accounting, w
 On Windows, with Claude Code installed:
 
 1. Get the zip from the [Releases page](https://github.com/cortex-factorial/cortex/releases) and unzip it.
-2. Double-click `install.cmd` and pick your team: software house, accounting office, web studio, or only the departments you tick (FDE mode, for setting up a client).
+2. Double-click `install.cmd` and pick your team: software house, accounting office, web studio, or "Pick your own" (FDE mode): tick what a client needs, and your assistant recommends the setup.
 3. Open the folder it names as a chat in Claude Code.
 
 The program is not signed, so Windows may ask before it runs. From a clone, `install.cmd` builds the program first; for that you need Rust and a C compiler.

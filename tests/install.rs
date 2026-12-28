@@ -154,6 +154,7 @@ fn without_names_it_lists_the_sets_then_the_departments_and_writes_nothing() {
         [
             "praxis",
             "accounting-office",
+            "fde",
             "software-house",
             "web-studio",
             "department",
@@ -161,6 +162,7 @@ fn without_names_it_lists_the_sets_then_the_departments_and_writes_nothing() {
             "bridge",
             "project",
             "service",
+            "setup",
             "software",
             "web",
             "choose"
@@ -168,14 +170,14 @@ fn without_names_it_lists_the_sets_then_the_departments_and_writes_nothing() {
         "{out}"
     );
     assert!(
-        lines[2].ends_with("(software, project, service, bridge)"),
+        lines[3].ends_with("(software, project, service, bridge)"),
         "{out}"
     );
     assert!(
-        lines[9].contains("a web app") && lines[9].ends_with("(4 rooms)"),
+        lines[11].contains("a web app") && lines[11].ends_with("(4 rooms)"),
         "{out}"
     );
-    assert_eq!(lines[11], "choose: cotx init <name> [<name> ...]");
+    assert_eq!(lines[13], "choose: cotx init <name> [<name> ...]");
     assert_eq!(home.all(), before);
 }
 
@@ -298,6 +300,27 @@ fn no_shipped_set_has_the_name_of_a_department() {
     {
         let name = path.file_stem().unwrap();
         assert!(!departments.join(name).exists(), "{name:?}");
+    }
+}
+
+#[test]
+fn fde_brings_only_the_assistant_and_orc_with_the_guide_for_a_client() {
+    let home = Home::new();
+    home.ok(&["init", "fde"]);
+    let keys = home.keys();
+    let rooms: Vec<&String> = keys.iter().filter(|key| key.starts_with("room:")).collect();
+    assert_eq!(rooms, ["room:MAG", "room:ORC"]);
+    let card = home.ok(&["me", "--as", "MAG"]);
+    for line in ["flow:MAG/order", "flow:MAG/harness", "rule:MAG/setup-first"] {
+        assert!(card.contains(line), "{line}: {card}");
+    }
+    for file in ["SKILL", "build", "tools", "measure", "install"] {
+        assert!(
+            home.home
+                .join(format!(".claude/skills/fde-harness/{file}.md"))
+                .is_file(),
+            "{file}"
+        );
     }
 }
 

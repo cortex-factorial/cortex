@@ -39,4 +39,4 @@
 ## Platforms
 
 - The tests have only been run on Windows.
-- The project room, and each praxis (`accounting-office`, `software-house`, `web-studio`) as a whole set, have not been tried in live chats.
+- The project room, and each praxis (`accounting-office`, `software-house`, `web-studio`) as a whole set, have not been tried in live chats. Neither has the setup path (`fde`).
