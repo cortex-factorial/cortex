@@ -86,9 +86,11 @@ Every praxis is made of four parts. This is what they look like in the accountin
 
 A flow is a relay between rooms. Here is one from `software-house`:
 
-<img src="art/relay.svg" width="100%" alt="A customer reports an issue: the Bridge (BRG) takes the card, Customer service (SVC) reproduces the issue first, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends and tests it, and DevOps (DVO) prepares the release, asks you, and puts it live only after your yes. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it. Skills: bridge-card for the Bridge, service-handoff and service-reply for Customer service, software-ticket and software-review for the lead, software-build and eng-verify for the developer, devops-place-key for DevOps.">
+<img src="art/relay.svg" width="100%" alt="A customer reports an issue: the Bridge (BRG) takes the card, Customer service (SVC) reproduces the issue first, the Software lead (SWL) splits and checks the work, the Developer (SWD) mends and tests it, and DevOps (DVO) puts it on staging by itself, asks you in its own chat before production, and goes live only after your yes. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it. Skills: bridge-card for the Bridge, service-handoff and service-reply for Customer service, software-ticket and software-review for the lead, software-build and eng-verify for the developer, devops-place-key for DevOps.">
 
 Each room brings skills for its own part. `bridge-card` is how a card is read and answered, `service-handoff` how a report is tried and passed on, `service-reply` how the customer is answered. With `eng-verify` the developer compiles, lints and runs every test before handing the work back.
+
+Staging runs without you. Production waits: DevOps asks in its own chat, your assistant tells you that a question is open and where, and only what you type in the DevOps chat counts. That is a rule the rooms follow, not a lock, so protect your production branch on the Git host as well.
 
 Pick the one that is closest to your work:
 

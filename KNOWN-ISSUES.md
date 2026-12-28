@@ -18,6 +18,7 @@
 - There is no command to retire or delete a key. `set` can only put a newer text over it.
 - `set` is not restricted: any existing room can change any rule, flow or room.
 - A room is whatever `--as` says. Only a chat where the start hook has run is held to its own room; a terminal can name any room.
+- The owner's yes to production is a rule for the rooms. `cotx` does not stop a release without it. Protect the production branch or environment on your Git host.
 - A room added with `set` gets no folder and no hooks.
 - `cotx` opens and wakes no chat. The rules ask a room to send the ticket number to the other room's chat, which needs an app with a tool for that, chats in the same permission mode (else your yes in the receiving chat) and a first chat of each room opened by you. Not yet tried with this set of departments.
 - Changed department files do not update keys that are already in the ledger.
