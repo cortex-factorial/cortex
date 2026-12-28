@@ -1,6 +1,6 @@
 ---
 name: read-document
-description: Use when a PDF, Word, Excel or PowerPoint file is longer than about 5 pages or will be read more than once: turn it into text once, search it, read only the part you need.
+description: "Use when a PDF, Word, Excel or PowerPoint file is longer than about 5 pages or will be read more than once: turn it into text once, search it, read only the part you need."
 ---
 
 # Read a document once

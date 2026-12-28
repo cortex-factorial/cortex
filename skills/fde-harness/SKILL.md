@@ -1,6 +1,6 @@
 ---
 name: fde-harness
-description: Use when a harness is set up or changed for a client: which questions to ask, what to recommend (roles, flows, rules, skills, tools, measures, install), and how to know that it works.
+description: "Use when a harness is set up or changed for a client: which questions to ask, what to recommend (roles, flows, rules, skills, tools, measures, install), and how to know that it works."
 ---
 
 # A harness for one client

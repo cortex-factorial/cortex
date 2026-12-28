@@ -1,6 +1,6 @@
 ---
 name: orc-checks
-description: Use when ORC plans a ticket or checks a result: one check for every uat item that would catch a wrong result, written as one plan line.
+description: "Use when ORC plans a ticket or checks a result: one check for every uat item that would catch a wrong result, written as one plan line."
 ---
 
 # Checks that catch something

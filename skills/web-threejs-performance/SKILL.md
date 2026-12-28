@@ -1,6 +1,6 @@
 ---
 name: web-threejs-performance
-description: Use when a three.js scene is slow or leaks memory: draw calls, instancing, disposal. Not for building a new one (web-threejs-scene).
+description: "Use when a three.js scene is slow or leaks memory: draw calls, instancing, disposal. Not for building a new one (web-threejs-scene)."
 version: 0.1.0
 license: MIT
 source: github.com/Impertio-Studio/Three.js-Claude-Skill-Package @ 6c190f0db9, their text unchanged, with our part in front

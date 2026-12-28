@@ -1,6 +1,6 @@
 ---
 name: orc-order
-description: Use when ORC hands work to a subagent or writes a ticket to another room: an order that can be read in one way only.
+description: "Use when ORC hands work to a subagent or writes a ticket to another room: an order that can be read in one way only."
 ---
 
 # An order read one way

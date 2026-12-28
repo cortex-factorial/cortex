@@ -1,6 +1,6 @@
 ---
 name: web-threejs-scene
-description: Use when a ticket asks for a new 3D scene or visualization: lights, materials, camera, controls. Not for a slow scene (web-threejs-performance).
+description: "Use when a ticket asks for a new 3D scene or visualization: lights, materials, camera, controls. Not for a slow scene (web-threejs-performance)."
 version: 0.1.0
 license: MIT
 source: github.com/Impertio-Studio/Three.js-Claude-Skill-Package @ 6c190f0db9, their text unchanged, with our part in front

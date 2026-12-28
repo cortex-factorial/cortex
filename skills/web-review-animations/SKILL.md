@@ -1,6 +1,6 @@
 ---
 name: web-review-animations
-description: Use when a ticket asks to judge motion on a page: transitions, keyframes, things that slide or fade. Not for making it, and not for code without motion.
+description: "Use when a ticket asks to judge motion on a page: transitions, keyframes, things that slide or fade. Not for making it, and not for code without motion."
 version: 0.1.0
 license: MIT
 source: github.com/emilkowalski/skills @ 82d613b20ae1, shortened, with our part in front

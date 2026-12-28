@@ -1,6 +1,6 @@
 ---
 name: web-threejs-renderer
-description: Use when setting up a three.js renderer: render loop, resize, tone mapping, colour space, shadows. Not for choosing a scene (web-threejs-scene).
+description: "Use when setting up a three.js renderer: render loop, resize, tone mapping, colour space, shadows. Not for choosing a scene (web-threejs-scene)."
 version: 0.1.0
 license: MIT
 source: github.com/Impertio-Studio/Three.js-Claude-Skill-Package @ 6c190f0db9, their text unchanged, with our part in front

@@ -1,6 +1,6 @@
 ---
 name: web-ui-ux-pro-max
-description: Use when a page or app is built and you want a list of what is usually forgotten: labels, touch size, contrast, forms, loading. Not for choosing the look (web-frontend-design) or for finding what breaks the project's own rules (web-improve-ui).
+description: "Use when a page or app is built and you want a list of what is usually forgotten: labels, touch size, contrast, forms, loading. Not for choosing the look (web-frontend-design) or for finding what breaks the project's own rules (web-improve-ui)."
 version: 0.1.0
 license: MIT
 source: github.com/nextlevelbuilder/ui-ux-pro-max-skill @ 813772fca403, shortened, with our part in front
