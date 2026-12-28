@@ -279,12 +279,12 @@ When: a ticket from the bridge says something does not work.
 
 1. **take** (SVC): cotx accept; cotx get of the ticket read; a wish, complaint or claim goes to the flow owner, a question to the flow question.
 2. **known** (SVC): cotx find with the words of the fault; the same problem: no second ticket, this one stays accepted, cotx log names both numbers; deliver it when the first is closed (closed already: deliver now with the version).
-3. **sort** (SVC): written down: the steps, what was seen, what should be, where (version, device, account by name, never a password); then those steps done once by yourself on that version, with nothing real changed or sent: the fault seen, or not seen and what was tried (urgent: the ticket goes out first).
-4. **ask** (SVC): when the customer's words do not say what was done and on which day and time, the fault did not show, or something else missing stops the work: asked, never guessed: cotx deliver --saw "question: <words for the customer>". The bridge rejects it with "answer: .."; the ticket is accepted again (no new cotx accept); read the answer with cotx get <number of the reject row> and go on.
+3. **sort** (SVC, skill `service-handoff`): written down: the steps, what was seen, what should be, where (version, device, account by name, never a password); then those steps done once by yourself on that version, with nothing real changed or sent: the fault seen, or not seen and what was tried (urgent: the ticket goes out first).
+4. **ask** (SVC, skill `service-reply`): when the customer's words do not say what was done and on which day and time, the fault did not show, or something else missing stops the work: asked, never guessed: cotx deliver --saw "question: <words for the customer>". The bridge rejects it with "answer: .."; the ticket is accepted again (no new cotx accept); read the answer with cotx get <number of the reject row> and go on.
 5. **urgent** (SVC): cannot work, money, lost or leaked data: done before other tickets, URGENT first in the title, cotx log --kind incident, and the owner told in this chat.
-6. **issue** (SVC): one cotx issue to SWL (cotx get room:SWL; no such room: ORC), title and uat in your own words, the sorted facts and whether you saw the fault yourself in --body; words of the customer repeated there or in --saw are never typed: file tool into work/<ticket>.txt in this room's folder, then from that folder "$(cat '<file>')"; uat lines that can fail on the old version. If it fails, go back to *sort*.
-7. **check** (SVC): delivered: the customer's own steps done again by yourself on the named version; cotx check, or cotx reject with what was seen. If it fails, go back to *issue*.
-8. **answer** (SVC): only when closed and out: cotx deliver --saw "fixed in <version> (ticket <number>; not looked at: <what>): <words for the customer>"; not a fault: "not a fault: <why, and what to do>". If it fails, go back to *check*.
+6. **issue** (SVC, skill `service-handoff`): one cotx issue to SWL (cotx get room:SWL; no such room: ORC), title and uat in your own words, the sorted facts and whether you saw the fault yourself in --body; words of the customer repeated there or in --saw are never typed: file tool into work/<ticket>.txt in this room's folder, then from that folder "$(cat '<file>')"; uat lines that can fail on the old version. If it fails, go back to *sort*.
+7. **check** (SVC, skill `service-handoff`): delivered: the customer's own steps done again by yourself on the named version; cotx check, or cotx reject with what was seen. If it fails, go back to *issue*.
+8. **answer** (SVC, skill `service-reply`): only when closed and out: cotx deliver --saw "fixed in <version> (ticket <number>; not looked at: <what>): <words for the customer>"; not a fault: "not a fault: <why, and what to do>". If it fails, go back to *check*.
 
 ### service: flow owner
 
@@ -292,7 +292,7 @@ When: a ticket from the bridge is a wish, a complaint or a claim for money, a da
 
 1. **wait** (SVC): cotx accept, then cotx wait --saw "<wish, complaint or claim>: <what is asked, the choice, what happens with no answer>"; a wish is no fault and gets no ticket to the software room.
 2. **decide** (owner): the owner answers in this room's chat; cotx log --kind decision keeps it.
-3. **answer** (SVC): cotx deliver --saw "noted: <words for the customer>" or "answer: <what the owner decided>"; work the owner ordered is a ticket of its own. If it fails, go back to *decide*.
+3. **answer** (SVC, skill `service-reply`): cotx deliver --saw "noted: <words for the customer>" or "answer: <what the owner decided>"; work the owner ordered is a ticket of its own. If it fails, go back to *decide*.
 
 ### service: flow question
 
@@ -300,7 +300,7 @@ When: a ticket from the bridge asks how something is or where it stands.
 
 1. **look** (SVC): cotx accept; cotx find, and the product's own files read (a project fact says where: cotx ls software); where it stands is seen, not remembered.
 2. **ask** (SVC): not known: one cotx issue to the room that knows (nobody clear: ORC); its delivery checked like any other.
-3. **answer** (SVC): cotx deliver --saw "answer: <words for the customer>"; still not known: say that it is not known. If it fails, go back to *look*.
+3. **answer** (SVC, skill `service-reply`): cotx deliver --saw "answer: <words for the customer>"; still not known: say that it is not known. If it fails, go back to *look*.
 
 ### service: rules
 
@@ -310,6 +310,11 @@ When: a ticket from the bridge asks how something is or where it stands.
 - `one-problem` (SVC): One problem, one ticket.
 - `owner-word` (SVC): Money, dates, promises and wishes are the owner's.
 - `customer-words` (SVC): Short, kind words without technical terms.
+
+| Skill | Outside tools |
+|---|---|
+| `service-handoff` | none |
+| `service-reply` | none |
 
 ## bridge
 
@@ -325,20 +330,20 @@ Needs: An outside board and a Claude Code connector for it. Install it with `ser
 
 When: this room is woken and the board has a card that asks for work.
 
-1. **read** (BRG): the board read through the connector.
+1. **read** (BRG, skill `bridge-card`): the board read through the connector.
 2. **look** (BRG): cotx find with the card link: a card the ledger knows gets no second ticket; new words on it go to card-out. Only a closed one that the customer says is not solved gets a new ticket, which names the old number.
-3. **issue** (BRG): one cotx issue to SVC (cotx get room:SVC; no such room: ORC). the title in your own words. The card link and the customer's words word for word, a password or key replaced by [removed], go into work/<card id>.txt in this room's folder with the file tool; then in bash, from that folder, --body "$(cat 'work/<card id>.txt')". If it fails, go back to *look*.
-4. **say** (BRG): the card says it was taken.
+3. **issue** (BRG, skill `bridge-card`): one cotx issue to SVC (cotx get room:SVC; no such room: ORC). the title in your own words. The card link and the customer's words word for word, a password or key replaced by [removed], go into work/<card id>.txt in this room's folder with the file tool; then in bash, from that folder, --body "$(cat 'work/<card id>.txt')". If it fails, go back to *look*.
+4. **say** (BRG, skill `bridge-card`): the card says it was taken.
 
 ### bridge: flow card-out
 
 When: this room is woken: each open card on the board, its ticket found with cotx find and the card link.
 
 1. **look** (BRG): cotx get of the ticket, and cotx get of its newest step row for the whole words. Waiting: the card says noted or still being looked at, no promise, nothing of the inside question.
-2. **ask** (BRG): delivered with "question:": the question on the card, once; the ticket stays delivered until the customer answers, then their words go into work/<card id>.txt with the file tool and in bash cotx reject --saw "answer: $(cat 'work/<card id>.txt')".
+2. **ask** (BRG, skill `bridge-card`): delivered with "question:": the question on the card, once; the ticket stays delivered until the customer answers, then their words go into work/<card id>.txt with the file tool and in bash cotx reject --saw "answer: $(cat 'work/<card id>.txt')".
 3. **add** (BRG): other new words on a known card: the card link and the words go into that file, then cotx log --kind fact with a title in your own words and --body "$(cat 'work/<card id>.txt')".
 4. **check** (BRG): any other delivery: read it; "fixed in" needs the ticket it names to be closed (cotx get). Then cotx check, or cotx reject and the card says it is still in work.
-5. **tell** (BRG): only for a closed ticket: the words for the customer on the card as SVC wrote them after the colon, nothing added; words on code, tests or the system: cotx get rule:SVC/customer-words and say them its way; then the card is moved to the board's done list. If it fails, go back to *check*.
+5. **tell** (BRG, skill `bridge-card`): only for a closed ticket: the words for the customer on the card as SVC wrote them after the colon, nothing added; words on code, tests or the system: cotx get rule:SVC/customer-words and say them its way; then the card is moved to the board's done list. If it fails, go back to *check*.
 
 ### bridge: rules
 
@@ -347,6 +352,10 @@ When: this room is woken: each open card on the board, its ticket found with cot
 - `done-is-claim` (BRG): A card moved to done is not a check.
 - `card-words` (BRG): Answer in the card's language, with no keys or inside talk.
 - `no-password` (BRG): Never ask for a password or key.
+
+| Skill | Outside tools |
+|---|---|
+| `bridge-card` | the board's connector |
 
 ## accounting
 

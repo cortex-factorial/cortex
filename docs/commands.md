@@ -30,12 +30,12 @@ choose: cotx init <name> [<name> ...]
 
 ```
 > cotx init software-house
-bridge: added 8 rows and 0 skills
+bridge: added 8 rows and 1 skills
 core: added 12 rows and 0 skills
 myelin: added 6 rows and 0 skills
 orc: added 11 rows and 2 skills
 project: added 8 rows and 0 skills
-service: added 10 rows and 0 skills
+service: added 10 rows and 2 skills
 software: added 80 rows and 6 skills
 open a chat in:
 C:\Users\you\cortex\projects/bridge
