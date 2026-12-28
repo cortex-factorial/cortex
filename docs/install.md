@@ -40,7 +40,7 @@ To keep it, add the full path of `.cotx` to the Path variable in "Edit environme
 
 ## Create the home
 
-A praxis (πρᾶξις) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing. It is made of departments; a department is rooms, rules, flows and skills.
+A praxis is a mini harness for one line of work: its roles, flows, rules and skills. It is named after *prâxis*, the Greek word for doing. It is made of departments; a department is rooms, rules, flows and skills.
 
 ```powershell
 cotx init

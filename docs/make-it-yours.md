@@ -116,7 +116,7 @@ The list stops Claude Code's file tools and the shell commands it recognises, su
 
 ## A praxis of your own
 
-A praxis (πρᾶξις) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing. A file `<home>\.cotx\praxis\<name>.json` names the departments that come together. With the `kitchen` department above, make `praxis\home-kitchen.json`:
+A praxis is a mini harness for one line of work: its roles, flows, rules and skills. It is named after *prâxis*, the Greek word for doing. A file `<home>\.cotx\praxis\<name>.json` names the departments that come together. With the `kitchen` department above, make `praxis\home-kitchen.json`:
 
 ```json
 { "suits": "meals for a household, planned over weeks",
