@@ -1,0 +1,5 @@
+{ "suits": "customers who write in with a fault, a question or a wish",
+  "rooms": [
+  {"id":"SVC","name":"Customer service","kind":"[HQ]","parent":"ORC","when":"customers ask or report something and somebody has to answer them","needs":"nothing","folder":"projects/service","does":["Sorts what a customer wrote: fault, question, wish","Turns a fault into one ticket that can be checked, and checks the fix on the customer's steps","Writes the words the customer gets"],"does_not":["Repairs or writes code","Writes on the board","Promises money, a date or a discount"]}
+],
+  "projects": [{"id":"service","owner":"SVC"}] }

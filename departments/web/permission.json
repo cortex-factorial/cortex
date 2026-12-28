@@ -1,0 +1,3 @@
+{ "may":   ["run the project", "take pictures", "search the web"],
+  "sites": { "production": ["look"] },
+  "ask":   ["publish", "send"] }

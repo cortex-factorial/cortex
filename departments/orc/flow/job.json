@@ -1,0 +1,9 @@
+{ "flow": "job",
+  "when": "one delivery covers it, and it is shared (two projects use it) or no lead room anywhere under cotx ls projects does this kind of work",
+  "steps": [
+    { "step": "take",     "who": "orchestrator", "passes": "cotx get and the folder read; the goal is clear and the plan is yours", "fails": "" },
+    { "step": "plan",     "who": "orchestrator", "skill": "orc-checks", "passes": "cotx accept --saw \"plan: <the pieces>\"; every uat item has a check and the fact that it fails today", "fails": "" },
+    { "step": "hand out", "who": "orchestrator", "skill": "orc-order", "passes": "one subagent for each piece, with an order that can be read one way only", "fails": "plan" },
+    { "step": "make",     "who": "worker",       "passes": "the files named, and nothing outside the order", "fails": "hand out" },
+    { "step": "check",    "who": "orchestrator", "skill": "orc-checks", "passes": "every check run on the result itself", "fails": "hand out" },
+    { "step": "deliver",  "who": "orchestrator", "passes": "cotx deliver --saw, one answer each item with what was seen; an item not run: partial, not run \"<command>\"; not made: not done, and why", "fails": "check" } ] }

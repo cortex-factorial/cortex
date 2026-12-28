@@ -1,0 +1,462 @@
+mod common;
+
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
+
+use common::*;
+use cotx::{Entry, Kind};
+use rusqlite::Connection;
+
+struct Home {
+    bench: Bench,
+    ledger: PathBuf,
+}
+
+fn quoted(text: &str) -> String {
+    let text = text.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("\"{}\"", text.replace('\n', "\\n"))
+}
+
+impl Home {
+    fn new() -> Home {
+        let bench = Bench::new();
+        fs::create_dir(bench.folder.join(".cotx")).unwrap();
+        let ledger = bench.folder.join(".cotx").join("ledger.db");
+        cotx::create(&ledger).unwrap();
+        let home = Home { bench, ledger };
+        home.room("WEB", "projects/web");
+        home.room("LIVE", "projects/web-live");
+        home.room("SUB", "projects/web/sub");
+        home
+    }
+
+    fn room(&self, room: &str, path: &str) {
+        let key = format!("room:{room}");
+        let entry = Entry {
+            room,
+            kind: Kind::Setting { key: &key },
+            path,
+            title: room,
+            body: "",
+        };
+        cotx::put(&cotx::open(&self.ledger).unwrap(), &entry).unwrap();
+    }
+
+    fn at(&self, path: &str) -> String {
+        format!("{}/{path}", self.bench.folder.display())
+    }
+
+    fn command(&self, args: &[&str]) -> Command {
+        let mut command = self.bench.command(args);
+        command.env("COTX_DB", &self.ledger);
+        command
+    }
+
+    fn feed(&self, mut command: Command, input: &str) -> Output {
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(input.as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    }
+
+    fn hook(&self, event: &str, input: &str) -> (String, String) {
+        let output = self.feed(self.command(&["hook", event]), input);
+        assert_eq!(output.status.code(), Some(0), "{event} {input}");
+        (text(&output.stdout), text(&output.stderr))
+    }
+
+    fn start(&self, folder: &str, session: &str) -> String {
+        let input = format!(
+            "{{\"cwd\":{},\"session_id\":{},\"source\":\"startup\"}}",
+            quoted(&self.at(folder)),
+            quoted(session)
+        );
+        let (out, err) = self.hook("start", &input);
+        assert_eq!(err, "");
+        out
+    }
+
+    fn input(&self, folder: &str, prompt: &str) -> String {
+        format!(
+            "{{\"cwd\":{},\"session_id\":\"s-1\",\"prompt\":{}}}",
+            quoted(&self.at(folder)),
+            quoted(prompt)
+        )
+    }
+
+    fn say(&self, folder: &str, prompt: &str) {
+        let done = self.hook("say", &self.input(folder, prompt));
+        assert_eq!(done, (String::new(), String::new()));
+    }
+
+    fn said(&self) -> Vec<(String, String, String)> {
+        let ledger = Connection::open(&self.ledger).unwrap();
+        let mut rows = ledger
+            .prepare("SELECT room, title, body FROM log WHERE kind = 'said' ORDER BY id")
+            .unwrap();
+        rows.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    }
+
+    fn inside(&self, folder: &str) -> Vec<PathBuf> {
+        let folder = self.bench.folder.join(".cotx").join(folder);
+        if folder.is_dir() {
+            files(&folder)
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn holds(&self, needle: &str) -> bool {
+        fn search(folder: &Path, needle: &[u8]) -> bool {
+            files(folder).iter().any(|path| {
+                if path.is_dir() {
+                    search(path, needle)
+                } else {
+                    fs::read(path)
+                        .unwrap_or_default()
+                        .windows(needle.len())
+                        .any(|part| part == needle)
+                }
+            })
+        }
+        search(&self.bench.folder, needle.as_bytes())
+    }
+
+    fn locked(&self) -> Connection {
+        let holder = Connection::open(&self.ledger).unwrap();
+        holder.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        holder
+    }
+}
+
+#[test]
+fn start_prints_what_me_prints_and_keeps_the_room() {
+    let home = Home::new();
+    let shown = home.start("projects/web", "ab12-CD34");
+    assert_eq!(
+        shown.trim_end(),
+        text(
+            &home
+                .command(&["me", "--as", "WEB"])
+                .output()
+                .unwrap()
+                .stdout
+        )
+        .trim_end()
+    );
+    assert!(shown.starts_with("WEB: WEB"));
+    let kept = home.bench.folder.join(".cotx/chats/ab12-CD34");
+    assert_eq!(fs::read_to_string(kept).unwrap(), "WEB");
+}
+
+#[test]
+fn the_room_is_the_one_with_the_nearest_folder() {
+    let home = Home::new();
+    for (folder, room) in [
+        ("projects/web", "WEB"),
+        ("projects/web/", "WEB"),
+        ("projects/web/deep/down", "WEB"),
+        ("projects/web/sub/x", "SUB"),
+        ("projects/web-live/tester", "LIVE"),
+        ("projects\\web\\sub", "SUB"),
+    ] {
+        assert!(
+            home.start(folder, "s-1").starts_with(&format!("{room}: ")),
+            "{folder}"
+        );
+    }
+    if cfg!(windows) {
+        assert!(home.start("PROJECTS/Web", "s-1").starts_with("WEB: "));
+    }
+    let mut command = home.command(&["hook", "start"]);
+    command.env("CLAUDE_PROJECT_DIR", home.at("projects/web-live"));
+    let output = home.feed(command, &home.input("projects/web", "x"));
+    assert!(text(&output.stdout).starts_with("LIVE: "));
+    home.room("WEB", "elsewhere");
+    assert_eq!(home.start("projects/web", "s-2"), "");
+    assert!(home.start("elsewhere", "s-2").starts_with("WEB: "));
+}
+
+#[test]
+fn outside_every_room_nothing_is_printed_or_written() {
+    let home = Home::new();
+    let before = fs::read(&home.ledger).unwrap();
+    for folder in ["projects", "projects/we", "projects/web-other", ""] {
+        assert_eq!(home.start(folder, "s-1"), "");
+        home.say(folder, "not for any room");
+    }
+    assert_eq!(fs::read(&home.ledger).unwrap(), before);
+    assert_eq!(home.inside(""), std::slice::from_ref(&home.ledger));
+}
+
+#[test]
+fn say_writes_the_owners_words_and_prints_nothing() {
+    let home = Home::new();
+    let prompt = format!("แก้เมนู\n\"ด่วน\" {}", "ก".repeat(300));
+    home.say("projects/web/sub", &prompt);
+    home.say("projects/web", "   \n ");
+    let said = home.said();
+    assert_eq!(said.len(), 1);
+    let (room, title, body) = &said[0];
+    assert_eq!((room.as_str(), body), ("SUB", &prompt));
+    assert_eq!(title.chars().count(), 200);
+    assert!(prompt.starts_with(title));
+    assert!(home.inside("waiting").is_empty());
+}
+
+#[test]
+fn a_subagents_prompt_is_not_the_owners() {
+    let home = Home::new();
+    let input =
+        home.input("projects/web", "do the thing")
+            .replacen('{', "{\"agent_id\":\"a1\",", 1);
+    assert_eq!(home.hook("say", &input), (String::new(), String::new()));
+    assert!(home.said().is_empty());
+}
+
+#[test]
+fn a_notice_of_the_program_is_not_the_owners() {
+    let home = Home::new();
+    home.say("projects/web", "<task-notification>\n<task-id>b1</task-id>");
+    assert!(home.said().is_empty());
+    home.say("projects/web", "what is a <task-notification>?");
+    assert_eq!(home.said().len(), 1);
+}
+
+#[test]
+fn secrets_are_masked_before_the_title_is_cut() {
+    let home = Home::new();
+    let key = format!("sk-{}", "a1B2".repeat(10));
+    home.say("projects/web", &format!("{} {key}", "x".repeat(190)));
+    assert!(!home.holds("sk-a1B2"));
+    assert!(home.said()[0].2.ends_with("[masked sk-…]"));
+}
+
+#[test]
+fn a_hook_that_cannot_do_its_work_exits_zero_and_says_why() {
+    let home = Home::new();
+    let good = home.input("projects/web", "hello");
+    let cases = [
+        ("say", ""),
+        ("say", "{"),
+        ("say", "not json"),
+        ("say", "[]"),
+        ("say", "{\"cwd\":\"x\"}"),
+        ("say", "{\"prompt\":\"x\"}"),
+        ("say", "{\"cwd\":5,\"prompt\":\"x\"}"),
+        ("start", "{\"cwd\":\"x\"}"),
+        ("stop", good.as_str()),
+    ];
+    for (event, input) in cases {
+        let (out, err) = home.hook(event, input);
+        assert_eq!(out, "", "{event} {input}");
+        assert_eq!(err.lines().count(), 1, "{event} {input}: {err}");
+    }
+    for args in [vec!["hook"], vec!["hook", "say", "more"]] {
+        let output = home.feed(home.command(&args), &good);
+        assert_eq!(output.status.code(), Some(0));
+        assert!(output.stdout.is_empty() && !output.stderr.is_empty());
+    }
+    assert!(home.said().is_empty());
+    for db in [
+        home.bench.folder.join("no/where/ledger.db"),
+        home.bench.folder.clone(),
+    ] {
+        for event in ["start", "say"] {
+            let mut command = home.command(&["hook", event]);
+            command.env("COTX_DB", &db);
+            let output = home.feed(command, &good);
+            assert_eq!(output.status.code(), Some(0));
+            assert!(output.stdout.is_empty() && !output.stderr.is_empty());
+        }
+    }
+    assert!(!home.bench.folder.join("no").exists());
+}
+
+#[test]
+fn words_wait_while_the_ledger_is_locked_and_start_puts_them_back_in_order() {
+    let home = Home::new();
+    let secret = ["Zq9", "xW7", "Unique"].concat();
+    let holder = home.locked();
+    for prompt in ["first", &format!("second password={secret}")] {
+        let started = Instant::now();
+        let (out, err) = home.hook("say", &home.input("projects/web", prompt));
+        assert!(started.elapsed() < Duration::from_secs(15));
+        assert_eq!(out, "");
+        assert!(err.contains("locked"), "{err}");
+    }
+    assert_eq!(home.inside("waiting").len(), 2);
+    assert!(!home.holds(&secret));
+    drop(holder);
+    home.say("projects/web", "third");
+    assert_eq!(home.said().len(), 1);
+    assert_eq!(home.inside("waiting").len(), 2);
+    home.start("projects/web", "s-1");
+    let said = home.said();
+    let titles: Vec<&str> = said.iter().map(|row| row.1.as_str()).collect();
+    assert_eq!(titles, ["third", "first", "second password=[masked]"]);
+    assert_eq!(said[0].2, "third");
+    assert!(said[1].2.starts_with("first\n(said 2") && said[1].2.ends_with("Z)"));
+    assert!(home.inside("waiting").is_empty());
+}
+
+#[test]
+fn a_read_only_or_absent_ledger_parks_and_the_next_start_puts_back() {
+    let home = Home::new();
+    let writable = fs::metadata(&home.ledger).unwrap().permissions();
+    let mut locked = writable.clone();
+    locked.set_readonly(true);
+    fs::set_permissions(&home.ledger, locked).unwrap();
+    let (out, err) = home.hook("say", &home.input("projects/web", "while read only"));
+    assert!(out.is_empty() && !err.is_empty());
+    let (out, err) = home.hook("start", &home.input("projects/web", "x"));
+    assert!(out.starts_with("WEB: ") && !err.is_empty());
+    assert_eq!(home.inside("waiting").len(), 1);
+    fs::set_permissions(&home.ledger, writable).unwrap();
+    let away = home.bench.folder.join("away.db");
+    fs::rename(&home.ledger, &away).unwrap();
+    let (out, err) = home.hook("say", &home.input("projects/web", "while absent"));
+    assert!(out.is_empty() && err.contains("no ledger"), "{err}");
+    fs::rename(&away, &home.ledger).unwrap();
+    home.say("nowhere", "outside");
+    assert_eq!(home.inside("waiting").len(), 2);
+    fs::write(home.bench.folder.join(".cotx/waiting/1.tmp"), "half").unwrap();
+    home.start("projects/web", "s-1");
+    let said = home.said();
+    assert_eq!(said.len(), 2);
+    assert_eq!(said[0].1, "while read only");
+    assert_eq!(said[1].1, "while absent");
+    assert_eq!(home.inside("waiting").len(), 1);
+}
+
+#[test]
+fn parked_words_from_outside_any_room_are_dropped() {
+    let home = Home::new();
+    let holder = home.locked();
+    home.hook("say", &home.input("nowhere", "private"));
+    drop(holder);
+    assert_eq!(home.inside("waiting").len(), 1);
+    home.start("projects/web", "s-1");
+    assert!(home.said().is_empty());
+    assert!(home.inside("waiting").is_empty());
+}
+
+#[test]
+fn chats_at_once_lose_nothing() {
+    let home = Home::new();
+    for round in 0..4 {
+        let holder = (round % 2 == 1).then(|| home.locked());
+        let prompts: Vec<String> = (0..8).map(|n| format!("round {round} say {n}")).collect();
+        std::thread::scope(|scope| {
+            for prompt in &prompts {
+                let home = &home;
+                scope.spawn(move || home.hook("say", &home.input("projects/web", prompt)));
+            }
+            if let Some(holder) = holder {
+                std::thread::sleep(Duration::from_millis(500));
+                drop(holder);
+            }
+        });
+        home.start("projects/web", "s-1");
+        let said = home.said();
+        for prompt in &prompts {
+            let count = said.iter().filter(|row| row.1 == *prompt).count();
+            assert_eq!(count, 1, "{prompt}");
+        }
+        assert!(home.inside("waiting").is_empty());
+    }
+}
+
+#[test]
+fn start_stays_under_the_cut_of_claude_code() {
+    let home = Home::new();
+    let ledger = cotx::open(&home.ledger).unwrap();
+    let title = "ก".repeat(200);
+    for number in 0..90 {
+        let kind = ["rule", "flow", "skill"][number % 3];
+        let key = format!("{kind}:{}{number}", "n".repeat(100));
+        let entry = Entry {
+            room: "WEB",
+            kind: Kind::Setting { key: &key },
+            path: "home/rule",
+            title: &title,
+            body: "",
+        };
+        cotx::put(&ledger, &entry).unwrap();
+    }
+    let shown = home.start("projects/web", "s-1").chars().count();
+    assert!((9_000..10_000).contains(&shown), "{shown}");
+}
+
+#[test]
+fn a_command_as_another_room_is_refused_in_a_known_chat() {
+    let home = Home::new();
+    home.start("projects/web", "chat-1");
+    let run = |session: &str, args: &[&str]| -> Output {
+        home.command(args)
+            .env("CLAUDE_CODE_SESSION_ID", session)
+            .output()
+            .unwrap()
+    };
+    let log = |room: &'static str| {
+        [
+            "log", "--as", room, "--in", "a", "--kind", "fact", "--title", "t",
+        ]
+    };
+    let before = fs::read(&home.ledger).unwrap();
+    for args in [
+        &log("LIVE")[..],
+        &["accept", "1", "--as", "LIVE"],
+        &[
+            "set",
+            "room:LIVE",
+            "--as",
+            "LIVE",
+            "--in",
+            "a",
+            "--title",
+            "t",
+        ],
+    ] {
+        let output = run("chat-1", args);
+        assert_eq!(output.status.code(), Some(1), "{args:?}");
+        assert_eq!(
+            text(&output.stderr).trim_end(),
+            "refused: this chat is WEB, not LIVE"
+        );
+    }
+    assert_eq!(fs::read(&home.ledger).unwrap(), before);
+    assert!(run("chat-1", &["me", "--as", "LIVE"]).status.success());
+    assert!(run("chat-1", &log("WEB")).status.success());
+    assert!(run("chat-2", &log("LIVE")).status.success());
+    assert!(run("", &log("LIVE")).status.success());
+    assert!(run("../chats/chat-1", &log("LIVE")).status.success());
+    assert!(run("chat-1", &["ls"]).status.success());
+    assert!(text(&run("chat-1", &["me"]).stdout).starts_with("WEB: "));
+    assert_eq!(run("chat-9", &["me"]).status.code(), Some(1));
+}
+
+#[test]
+fn a_session_id_that_is_no_file_name_is_not_kept() {
+    let home = Home::new();
+    for session in ["", "../up", "a/b", "a\\b", "x.y", "c d"] {
+        assert!(home.start("projects/web", session).starts_with("WEB: "));
+    }
+    assert!(home.inside("chats").is_empty());
+    assert!(!home.bench.folder.join(".cotx/up").exists());
+}

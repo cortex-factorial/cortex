@@ -1,0 +1,332 @@
+# Commands
+
+Every example was run in order in one new home with the department `software`, on Windows. Lines starting with `>` are typed, the rest is printed. Numbers and dates will differ on your machine. Long output is cut where marked.
+
+Common to all commands: `--as` is the room that acts. In a chat where the start hook has run it may be left out. Every command takes each option once. `cotx` finds its ledger beside `cotx.exe`, or in the file named by the variable `COTX_DB`.
+
+## init
+
+```
+cotx init [<name> ...]
+```
+
+A praxis is a whole practice, ready to work: its rooms, rules, flows and skills. The word is Greek for doing; in the brain it is the learned skill that takes several regions at once. A name is a praxis or a single department. Without names it lists both. With names it creates or extends the home. See [install.md](install.md).
+
+```
+> cotx init
+praxis:
+accounting-office: an office that keeps the books of its clients (accounting, project, service, bridge)
+software-house: a house that builds and mends software for its clients (software, project, service, bridge)
+web-studio: a studio that makes web sites and sales material for its clients (web, project, service, bridge)
+department:
+accounting: a small company's papers: receipts, invoices, slips, customer billing, month-end (2 rooms)
+bridge: people who work on an outside board (Trello, Notion, ClickUp) and install nothing (1 rooms)
+project: work for a client that runs over weeks and has to be kept together (1 rooms)
+service: customers who write in with a fault, a question or a wish (1 rooms)
+software: an app, an API, a web app or a script that is built, tested and put online (4 rooms)
+web: a web site, a landing page and sales material: pictures, clips, posts, advertisements (2 rooms)
+choose: cotx init <name> [<name> ...]
+```
+
+```
+> cotx init software-house
+bridge: added 8 rows and 0 skills
+core: added 12 rows and 0 skills
+myelin: added 6 rows and 0 skills
+orc: added 11 rows and 2 skills
+project: added 8 rows and 0 skills
+service: added 10 rows and 0 skills
+software: added 80 rows and 6 skills
+open a chat in:
+C:\Users\you\cortex\projects/bridge
+C:\Users\you\cortex\projects/myelin
+C:\Users\you\cortex\projects/orc
+C:\Users\you\cortex\projects/project
+C:\Users\you\cortex\projects/service
+C:\Users\you\cortex\projects/software
+C:\Users\you\cortex\projects/software/developer
+C:\Users\you\cortex\projects/software/tester
+C:\Users\you\cortex\projects/deploy
+```
+
+## issue
+
+```
+cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
+```
+
+Orders work from another room. `--in` is `project/topic`. `--uat` is what must be seen when it is done. `--title` has at most 200 characters. The same order sent again, before anybody has taken a step on it, prints the first number with `already`.
+
+```
+> cotx issue --as MAG --to ORC --in tools/wordcount --title "A script that counts the words in a file" --uat "node count.js sample.txt prints 12"
+110 issued to ORC
+```
+
+## me
+
+```
+cotx me --as <room>
+```
+
+The room card: who the room is, what waits for it, its flows and rules.
+
+```
+> cotx me --as ORC
+ORC: ORC
+kind: orchestrator
+when: always
+does: Plans an order, hands it to lead rooms, checks, delivers; Keeps what is shared: the ledger (cotx, backups), library, scripts, rules, skills, departments
+does not: Does what a department with a room does; Changes cotx itself; Switches on a hook without the owner's yes
+110  A script that counts the words in a file  -> accept
+flow:ORC/job  one delivery covers it, and it is shared (two projects use it) or no lead room anywhere under cotx ls projects…
+flow:ORC/sent-back  a result fails a check, or your own delivery comes back
+flow:ORC/split  not shared, and a lead room does this kind of work, also when the ticket names another project, or the work ne…
+flow:ORC/stuck  cotx me shows a ticket not taken or waiting, or a room cannot go on
+rule:ORC/ledger-first  Work from the ledger, not from the memory of this chat: cotx me --as ORC first, and compare the plan with the child tickets already issued; nothing is issued twice. A chat that was compacted or woken again does not know what it has already done.
+rule:ORC/live  An online app is done when live: the lead's ticket says so. Not live: a new ticket to the lead, never to a child room. You never release or ask its yes. DVO releases.
+... (16 more lines)
+```
+
+## accept
+
+```
+cotx accept <id> --as <room> [--saw S]
+```
+
+The receiver takes the ticket.
+
+```
+> cotx accept 110 --as ORC
+110 accepted by ORC
+```
+
+## wait
+
+```
+cotx wait <id> --as <room> --saw "<question to the owner>"
+```
+
+The receiver marks that the owner has to answer. It sends nothing to anybody.
+
+```
+> cotx wait 110 --as ORC --saw "Count a hyphenated word as one or two?"
+110 waiting by ORC
+```
+
+## deliver
+
+```
+cotx deliver <id> --as <room> --saw S
+```
+
+The receiver hands it back, with what was run and seen.
+
+```
+> cotx deliver 110 --as ORC --saw "Ran node count.js sample.txt: 12"
+110 delivered by ORC
+```
+
+## reject
+
+```
+cotx reject <id> --as <room> --saw S
+```
+
+The issuer sends a delivery back. The ticket is `accepted` again.
+
+```
+> cotx reject 110 --as MAG --saw "sample.txt is missing"
+110 rejected by MAG
+```
+
+```
+> cotx deliver 110 --as ORC --saw "Added sample.txt; ran it again: 12"
+110 delivered by ORC
+```
+
+## check
+
+```
+cotx check <id> --as <room> --saw S
+```
+
+The issuer passes a delivery. The ticket is closed.
+
+```
+> cotx check 110 --as MAG --saw "Ran it myself: 12"
+110 checked by MAG
+```
+
+## get
+
+```
+cotx get <id|key> [--all]
+```
+
+One row or the newest text of a key. For a ticket it also shows every step. `--all` prints long text whole.
+
+```
+> cotx get 110
+110  2026-12-28T04:11:22Z  MAG  issue  tools/wordcount
+A script that counts the words in a file
+to: ORC  state: closed
+uat: node count.js sample.txt prints 12
+  111  2026-12-28T04:11:22Z  ORC  accept  
+  112  2026-12-28T04:11:22Z  ORC  wait  Count a hyphenated word as one or two?
+  113  2026-12-28T04:11:22Z  ORC  deliver  Ran node count.js sample.txt: 12
+  114  2026-12-28T04:11:22Z  MAG  reject  sample.txt is missing
+  115  2026-12-28T04:11:22Z  ORC  deliver  Added sample.txt; ran it again: 12
+  116  2026-12-28T04:11:22Z  MAG  check  Ran it myself: 12
+```
+
+## cancel
+
+```
+cotx cancel <id> --as <room> --saw S
+```
+
+The issuer ends an open ticket.
+
+```
+> cotx issue --as MAG --to ORC --in tools/old --title "An order nobody needs" --uat "nothing"
+117 issued to ORC
+```
+
+```
+> cotx cancel 117 --as MAG --saw "Ordered by mistake"
+117 cancelled by MAG
+```
+
+## log
+
+```
+cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
+```
+
+Writes down something that is not an order.
+
+```
+> cotx log --as MAG --in tools/wordcount --kind decision --title "Hyphenated words count as one" --body "The owner said so"
+119 logged
+```
+
+## find
+
+```
+cotx find "<words>" [--in <path>] [--page N]
+```
+
+Keyword search: a row must hold all the words. Decisions come first among the first hits.
+
+```
+> cotx find "hyphenated words"
+1 found
+119  2026-12-28  decision  Hyphenated words count as one  [tools/wordcount]
+The owner said so
+```
+
+```
+> cotx find "words" --in tools
+2 found
+119  2026-12-28  decision  Hyphenated words count as one  [tools/wordcount]
+The owner said so
+110  2026-12-28  issue  A script that counts the words in a file  [tools/wordcount]
+uat: node count.js sample.txt prints 12
+```
+
+## ls
+
+```
+cotx ls [path] [--page N]
+```
+
+Walks the ledger by path.
+
+```
+> cotx ls
+the ledger
+  home/  103
+  projects/  6
+  tools/  3
+```
+
+```
+> cotx ls tools/wordcount
+tools/wordcount
+  119  2026-12-28  decision  Hyphenated words count as one
+  110  2026-12-28  issue  A script that counts the words in a file
+```
+
+## set
+
+```
+cotx set <key> --as <room> --in <path> --title T [--body B]
+```
+
+Puts a new text on a key: `room:<ID>`, `rule:<name>`, `flow:<name>`, `skill:<name>`, or `rule:<ROOM>/<name>` for one room. See [make-it-yours.md](make-it-yours.md).
+
+```
+> cotx set rule:answer-style --as MAG --in home/rule --title "Answer in five lines at most." --body "Answer in five lines at most."
+120 set rule:answer-style
+```
+
+```
+> cotx get rule:answer-style
+120  2026-12-28T04:11:22Z  MAG  set  home/rule
+Answer in five lines at most.
+key: rule:answer-style
+1 older, the last of them: cotx get 7
+Answer in five lines at most.
+```
+
+## help
+
+```
+cotx help
+```
+
+Prints the forms. `cotx` with no argument does the same.
+
+```
+> cotx help
+cotx 0.1.0
+cotx init [<name> ...]
+cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
+cotx accept <id> --as <room> [--saw S]
+cotx deliver|check|reject|cancel <id> --as <room> --saw S
+cotx wait <id> --as <room> --saw "<question to the owner>"
+cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
+cotx set <key> --as <room> --in <path> --title T [--body B]
+cotx get <id|key> [--all]
+cotx ls [path] [--page N]
+cotx find "<words>" [--in <path>] [--page N]
+cotx me --as <room>
+cotx help
+keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one
+```
+
+## hook
+
+`cotx hook start` and `cotx hook say` are for Claude Code, not for typing. See [how-it-works.md](how-it-works.md#the-two-hooks).
+
+## Refusals
+
+A refused command writes nothing, prints one line and exits with code 1.
+
+| Command | It prints | What to do |
+|---|---|---|
+| `cotx check 110 --as MAG --saw again` | `refused: ticket 110 is closed; check needs it delivered` | A closed ticket stays closed. Issue a new one. |
+| `cotx check 121 --as MAG --saw again` | `refused: ticket 121 is issued; check needs it delivered` | Wait until the receiver has delivered. |
+| `cotx deliver 121 --as ORC` | `refused: missing or blank: --saw; deliver needs what was seen, asked or why` | Add `--saw` with what you ran and saw. |
+| `cotx check 121 --as ORC --saw fine` | `refused: only MAG may check ticket 121, not ORC` | Only the issuer checks. Let that room do it. |
+| `cotx issue --as MAG --to NOPE --in a --title t --uat u` | `refused: no room NOPE; name a room that exists` | Use a room id that exists, or install its department. |
+| `cotx issue --as MAG --to MAG --in a --title t --uat u` | `refused: --to is the issuer MAG; name another room` | Name another room. |
+| `cotx issue --as MAG --to ORC --in a` | `refused: missing or blank: --title, --uat; give each a value` | Give every option that is named. |
+| `cotx log --as MAG --in a//b --kind fact --title t` | `refused: --in a//b has an empty or space-edged part; write project/topic` | Write the path as `project/topic`. |
+| `cotx get 99999` | `refused: no row or key 99999; try cotx find or cotx ls` | Look for the number with `cotx find` or `cotx ls`. |
+| `cotx accept abc --as ORC` | `refused: abc is not a ticket id; give a number` | Give the number that `issue` printed. |
+| `cotx me` | `refused: missing or blank: --as; name your room` | Add `--as <room>`. |
+| `cotx --help` | `refused: unknown command --help; see cotx help` | Use `cotx help`. |
+| `cotx init nothing` | `refused: no praxis or department nothing; cotx init lists them` | Run `cotx init` to see the names. |
+| `cotx log --as ORC ...` in the chat of MAG | `refused: this chat is MAG, not ORC` | A chat acts only as its own room. Send a ticket to the other room. |
+| `cotx ls` with a wrong `COTX_DB` | `refused: no ledger at C:/Users/you/none.db; point COTX_DB at your ledger` | Point `COTX_DB` at your ledger, or remove the variable. |

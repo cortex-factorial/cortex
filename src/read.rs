@@ -1,0 +1,343 @@
+use std::fmt::Write;
+
+use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
+
+use crate::{Result, Row, State, Who, refuse, require_room, row, sql, state_after, ticket};
+
+const BODY_LIMIT: usize = 1500;
+const HIT_LIMIT: usize = 700;
+const LINE_LIMIT: usize = 110;
+const LS_PAGE: usize = 12;
+const FIND_PAGE: usize = 8;
+const GOOD_HITS: usize = 50;
+const SHOWN_WHOLE: usize = 2;
+const ME_TICKETS: usize = 8;
+const ME_KEYS: usize = 30;
+
+fn cut(text: &str, limit: usize) -> (String, usize) {
+    match text.char_indices().nth(limit) {
+        Some((end, _)) => (text[..end].to_string(), text[end..].chars().count()),
+        None => (text.to_string(), 0),
+    }
+}
+
+fn one_line(text: &str) -> String {
+    let (start, more) = cut(text, LINE_LIMIT);
+    let start = start.replace(char::is_control, " ");
+    if more > 0 {
+        format!("{start}…")
+    } else {
+        start
+    }
+}
+
+fn headline(row: &Row) -> String {
+    let words = if row.title.is_empty() {
+        &row.body
+    } else {
+        &row.title
+    };
+    let day = row.at.get(..10).unwrap_or(&row.at);
+    format!("{}  {day}  {}  {}", row.id, row.kind, one_line(words))
+}
+
+fn long(out: &mut String, label: &str, text: &str, id: i64, all: bool) {
+    if text.is_empty() {
+        return;
+    }
+    let (start, more) = cut(text, if all { usize::MAX } else { BODY_LIMIT });
+    let _ = write!(out, "\n{label}{start}");
+    if more > 0 {
+        let _ = write!(out, "\n… {more} characters more: cotx get {id} --all");
+    }
+}
+
+pub fn get(ledger: &Connection, what: &str, all: bool) -> Result<String> {
+    let number = what.parse::<i64>();
+    let found = match number {
+        Ok(id) => row(ledger, id)?,
+        Err(_) => ledger
+            .query_row(sql::NEWEST_OF_KEY, [what], Row::from)
+            .optional()?,
+    };
+    let Some(found) = found else {
+        return refuse(format!("no row or key {what}; try cotx find or cotx ls"));
+    };
+    let id = found.id;
+    let mut out = format!(
+        "{id}  {}  {}  {}  {}",
+        found.at, found.room, found.kind, found.path
+    );
+    if !found.title.is_empty() {
+        let _ = write!(out, "\n{}", found.title);
+    }
+    if let Some(key) = &found.key {
+        let _ = write!(out, "\nkey: {key}");
+        if number.is_ok() {
+            let newer: Option<i64> =
+                ledger.query_row(sql::NEWER_OF_KEY, params![key, id], |row| row.get(0))?;
+            if let Some(newer) = newer {
+                let _ = write!(out, "\nreplaced by {newer}: cotx get {newer}");
+            }
+        }
+        let (older, last): (i64, Option<i64>) =
+            ledger.query_row(sql::OLDER_OF_KEY, params![key, id], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })?;
+        if let Some(last) = last {
+            let _ = write!(out, "\n{older} older, the last of them: cotx get {last}");
+        }
+    }
+    if let Some(of) = found.ticket {
+        let _ = write!(out, "\nstep of ticket {of}: cotx get {of}");
+    }
+    if let Some(receiver) = &found.receiver {
+        let state = ticket(ledger, id)?.state.word();
+        let _ = write!(out, "\nto: {receiver}  state: {state}");
+    }
+    if let Some(uat) = &found.uat {
+        long(&mut out, "uat: ", uat, id, all);
+    }
+    long(&mut out, "", &found.body, id, all);
+    if found.receiver.is_some() {
+        let mut steps = ledger.prepare(sql::STEPS)?;
+        for step in steps.query_map([id], Row::from)? {
+            let step = step?;
+            let _ = write!(
+                out,
+                "\n  {}  {}  {}  {}  {}",
+                step.id,
+                step.at,
+                step.room,
+                step.kind,
+                one_line(&step.body)
+            );
+        }
+    }
+    Ok(out)
+}
+
+pub fn ls(ledger: &Connection, path: &str, page: usize) -> Result<String> {
+    let path = path.trim_end_matches('/');
+    let (skip, low, high) = if path.is_empty() {
+        (1, String::new(), char::MAX.to_string())
+    } else {
+        (
+            path.chars().count() + 2,
+            format!("{path}/"),
+            format!("{path}0"),
+        )
+    };
+    let branches = ledger
+        .prepare(sql::BRANCHES)?
+        .query_map(params![skip as i64, low, high], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let start = page.saturating_sub(1).saturating_mul(LS_PAGE);
+    let mut lines: Vec<String> = branches
+        .iter()
+        .skip(start)
+        .take(LS_PAGE)
+        .map(|(part, count)| format!("  {part}/  {count}"))
+        .collect();
+    let room_left = LS_PAGE - lines.len();
+    let offset = start.saturating_sub(branches.len());
+    let mut rows = ledger.prepare(sql::ROWS_AT)?;
+    let offset = i64::try_from(offset).unwrap_or(i64::MAX);
+    let found = rows
+        .query_map(params![path, room_left as i64 + 1, offset], Row::from)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let more = branches.len() > start.saturating_add(LS_PAGE) || found.len() > room_left;
+    lines.extend(
+        found
+            .iter()
+            .take(room_left)
+            .map(|row| format!("  {}", headline(row))),
+    );
+    let name = if path.is_empty() { "the ledger" } else { path };
+    if lines.is_empty() {
+        return Ok(format!(
+            "nothing at {name}, page {page}; try cotx ls or cotx find"
+        ));
+    }
+    if more {
+        lines.push(format!("more: cotx ls {path} --page {}", page + 1));
+    }
+    Ok(format!("{name}\n{}", lines.join("\n")))
+}
+
+pub fn find(ledger: &Connection, words: &str, under: &str, page: usize) -> Result<String> {
+    let (long_words, short_words): (Vec<&str>, Vec<&str>) = words
+        .split_whitespace()
+        .partition(|word| word.chars().count() >= 3);
+    if long_words.is_empty() && short_words.is_empty() {
+        return refuse("no words to find; write cotx find \"<words>\"");
+    }
+    let under = under.trim_end_matches('/');
+    let mut hits = search(ledger, &long_words, &short_words, under)?;
+    let good = hits.len().min(GOOD_HITS);
+    hits[..good].sort_by_key(|(_, decision)| !decision);
+    let start = page.saturating_sub(1).saturating_mul(FIND_PAGE);
+    if hits.is_empty() {
+        let wider = if under.is_empty() { "" } else { ", no --in" };
+        return Ok(format!(
+            "nothing has all of: {words}; try fewer words, another language{wider}, or cotx ls"
+        ));
+    }
+    if start >= hits.len() {
+        return Ok(format!(
+            "{} found, no page {page}; try a lower --page",
+            hits.len()
+        ));
+    }
+    let mut out = format!("{} found", hits.len());
+    for (place, (id, _)) in hits.iter().enumerate().skip(start).take(FIND_PAGE) {
+        let Some(hit) = row(ledger, *id)? else {
+            continue;
+        };
+        let _ = write!(out, "\n{}  [{}]", headline(&hit), hit.path);
+        if place < SHOWN_WHOLE {
+            let uat = hit.uat.map(|uat| format!("uat: {uat}\n"));
+            let text = uat.unwrap_or_default() + &hit.body;
+            let (start, more) = cut(&text, HIT_LIMIT);
+            if !start.is_empty() {
+                let _ = write!(out, "\n{start}");
+            }
+            if more > 0 {
+                let _ = write!(out, "\n… {more} characters more: cotx get {id} --all");
+            }
+        }
+    }
+    if hits.len() > start + FIND_PAGE {
+        let _ = write!(out, "\nmore: add --page {}", page + 1);
+    }
+    Ok(out)
+}
+
+type Hit = (i64, bool);
+
+fn search(
+    ledger: &Connection,
+    long_words: &[&str],
+    short_words: &[&str],
+    under: &str,
+) -> Result<Vec<Hit>> {
+    let wanted: Vec<String> = long_words
+        .iter()
+        .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
+        .collect();
+    let wanted = wanted.join(" AND ");
+    let values = [wanted.as_str(), under]
+        .into_iter()
+        .chain(short_words.iter().copied());
+    let hits = ledger
+        .prepare(&sql::find(!long_words.is_empty(), short_words.len()))?
+        .query_map(params_from_iter(values), |row| {
+            Ok((row.get(0)?, row.get::<_, String>(1)? == "decision"))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(hits)
+}
+
+pub fn me(ledger: &Connection, room: &str) -> Result<String> {
+    if room.trim().is_empty() {
+        return refuse("missing or blank: --as; name your room");
+    }
+    require_room(ledger, room)?;
+    let own = ledger.query_row(sql::NEWEST_OF_KEY, [format!("room:{room}")], Row::from)?;
+    let mut out = format!("{room}: {}", own.title);
+    long(&mut out, "", &own.body, own.id, false);
+    let more = |out: &mut String, count: usize, what: &str| {
+        if count > 0 {
+            let _ = write!(out, "\nand {count} more {what}");
+        }
+    };
+    let mut turns = turns(ledger, room)?;
+    if own.body.lines().any(|line| line == "kind: assistant") {
+        turns.extend(asked_elsewhere(ledger, room)?);
+    }
+    for line in turns.iter().take(ME_TICKETS) {
+        let _ = write!(out, "\n{line}");
+    }
+    let left = turns.len().saturating_sub(ME_TICKETS);
+    more(&mut out, left, "tickets");
+    if turns.is_empty() {
+        out.push_str("\nno ticket waits for you");
+    }
+    let mut keys = ledger.prepare(sql::KEYS_FOR_ROOM)?;
+    for kind in ["flow", "rule", "skill"] {
+        let mine = format!("{kind}:{room}/");
+        let values = params![
+            format!("{kind}:"),
+            format!("{kind};"),
+            mine,
+            mine.chars().count() as i64
+        ];
+        let lines = keys
+            .query_map(values, |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for (key, title, body) in lines.iter().take(ME_KEYS) {
+            let whole = kind == "rule" && key.starts_with(&mine) && !body.is_empty();
+            let words = if whole {
+                body.replace(char::is_control, " ")
+            } else {
+                one_line(title)
+            };
+            let _ = write!(out, "\n{key}  {words}");
+        }
+        let left = lines.len().saturating_sub(ME_KEYS);
+        more(&mut out, left, &format!("{kind}s"));
+    }
+    Ok(out)
+}
+
+fn asked_elsewhere(ledger: &Connection, room: &str) -> Result<Vec<String>> {
+    let mut asked = ledger.prepare(sql::ASKED_ELSEWHERE)?;
+    let lines = asked.query_map([room], |row| {
+        let (id, asker): (i64, String) = (row.get(0)?, row.get(1)?);
+        let question = one_line(&row.get::<_, String>(2)?);
+        Ok(format!(
+            "{id}  the owner is asked in the chat of {asker}: {question}"
+        ))
+    })?;
+    Ok(lines.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+fn turns(ledger: &Connection, room: &str) -> Result<Vec<String>> {
+    let mut tickets = ledger.prepare(sql::TICKETS_OF_ROOM)?;
+    let found = tickets.query_map([room], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, String>(3)?,
+            row.get::<_, Option<String>>(4)?,
+        ))
+    })?;
+    let mut lines = Vec::new();
+    for ticket in found {
+        let (id, title, issuer, receiver, step) = ticket?;
+        let state = match step {
+            Some(word) => state_after(id, &word)?,
+            None => State::Issued,
+        };
+        let Some((who, next)) = state.turn() else {
+            continue;
+        };
+        let whose = match who {
+            Who::Issuer => issuer,
+            Who::Receiver => receiver,
+        };
+        if whose == room {
+            lines.push(format!("{id}  {}  -> {next}", one_line(&title)));
+        }
+    }
+    Ok(lines)
+}

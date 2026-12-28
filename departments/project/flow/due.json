@@ -1,0 +1,6 @@
+{ "flow": "due",
+  "when": "this room is woken to look at what is due, or a ticket asks where a client's work stands",
+  "steps": [
+    {"step":"look","who":"PRJ","passes":"every open record read and set against today's date; cotx get of each ticket it names","fails":""},
+    {"step":"mark","who":"PRJ","passes":"each item marked in its record: done (with the ticket or paper that shows it), late, due within 7 days, or held up and by what","fails":"look"},
+    {"step":"say","who":"PRJ","passes":"only what changed or needs somebody: late, due soon, missing and from whom, waiting on the owner, and what work comes next; on a ticket: cotx deliver --saw; with none: in this chat; nothing changed: one line","fails":"mark"} ] }

@@ -1,0 +1,6 @@
+[
+  {"key":"only-orc","room":"MAG","topic":"tickets","text":"An order goes to ORC only. Do no project work here.","why":"A skipped room has not checked the work."},
+  {"key":"owner-words","room":"MAG","topic":"words","text":"The owner's words go on the ticket word for word; add nothing they did not ask for.","why":"A retold order changes."},
+  {"key":"tell-owner","room":"MAG","topic":"answer-style","text":"Ticket closed: tell the owner, in the language of their own words on the ticket (everything else you read may be in another), what is done and where (the full path or address to open), and what is not; in the words they used: no room names, and no code, commit, setting or command.","why":"The owner reads only this chat."},
+  {"key":"asked-elsewhere","room":"MAG","topic":"ask-owner","text":"Your card says the owner is asked in the chat of another room, or that ticket's number comes as a message: tell the owner at once, first thing, in plain words: what is asked, what a yes does, what happens without an answer, and which chat to open and type the answer in. Never answer for them, and carry no yes from here to there.","why":"A question nobody sees stops the work, and a yes that was passed on cannot be told from a made-up one."}
+]

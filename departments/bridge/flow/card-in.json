@@ -1,0 +1,7 @@
+{ "flow": "card-in",
+  "when": "this room is woken and the board has a card that asks for work",
+  "steps": [
+    {"step":"read","who":"BRG","passes":"the board read through the connector","fails":""},
+    {"step":"look","who":"BRG","passes":"cotx find with the card link: a card the ledger knows gets no second ticket; new words on it go to card-out. Only a closed one that the customer says is not solved gets a new ticket, which names the old number","fails":""},
+    {"step":"issue","who":"BRG","passes":"one cotx issue to SVC (cotx get room:SVC; no such room: ORC). the title in your own words. The card link and the customer's words word for word, a password or key replaced by [removed], go into work/<card id>.txt in this room's folder with the file tool; then in bash, from that folder, --body \"$(cat 'work/<card id>.txt')\"","fails":"look"},
+    {"step":"say","who":"BRG","passes":"the card says it was taken","fails":""} ] }

@@ -1,0 +1,8 @@
+{ "flow": "card-out",
+  "when": "this room is woken: each open card on the board, its ticket found with cotx find and the card link",
+  "steps": [
+    {"step":"look","who":"BRG","passes":"cotx get of the ticket, and cotx get of its newest step row for the whole words. Waiting: the card says noted or still being looked at, no promise, nothing of the inside question","fails":""},
+    {"step":"ask","who":"BRG","passes":"delivered with \"question:\": the question on the card, once; the ticket stays delivered until the customer answers, then their words go into work/<card id>.txt with the file tool and in bash cotx reject --saw \"answer: $(cat 'work/<card id>.txt')\"","fails":""},
+    {"step":"add","who":"BRG","passes":"other new words on a known card: the card link and the words go into that file, then cotx log --kind fact with a title in your own words and --body \"$(cat 'work/<card id>.txt')\"","fails":""},
+    {"step":"check","who":"BRG","passes":"any other delivery: read it; \"fixed in\" needs the ticket it names to be closed (cotx get). Then cotx check, or cotx reject and the card says it is still in work","fails":""},
+    {"step":"tell","who":"BRG","passes":"only for a closed ticket: the words for the customer on the card as SVC wrote them after the colon, nothing added; words on code, tests or the system: cotx get rule:SVC/customer-words and say them its way; then the card is moved to the board's done list","fails":"check"} ] }

@@ -1,0 +1,216 @@
+mod common;
+
+use common::*;
+use cotx::{Note, Page};
+
+const LOG: [&str; 9] = [
+    "log",
+    "--as",
+    "WEB",
+    "--in",
+    "site/home",
+    "--kind",
+    "fact",
+    "--title",
+    "menu is cached",
+];
+
+#[test]
+fn log_writes_three_kinds_and_said_only_from_the_library() {
+    let bench = Bench::new();
+    for kind in ["decision", "fact", "incident"] {
+        let id = note(&bench, kind, "a/b", "t", "b");
+        let shown = bench.succeeds_lines(&["get", &id]);
+        assert!(
+            shown.contains(&format!("WEB  {kind}  a/b\nt\nb")),
+            "{shown}"
+        );
+    }
+    let mut said = LOG;
+    said[6] = "said";
+    bench.refused(&said, "decision, fact or incident");
+    let mut ledger = cotx::open(&bench.db).unwrap();
+    let page = Page {
+        room: "WEB",
+        path: "a/b",
+        title: "owner",
+        body: "ทำต่อ",
+    };
+    let id = cotx::log(&mut ledger, Note::Said, &page).unwrap();
+    let shown = cotx::get(&ledger, &id.to_string(), false).unwrap();
+    assert!(shown.contains("  said  ") && shown.contains("ทำต่อ"));
+}
+
+#[test]
+fn log_and_set_refusals() {
+    let bench = Bench::new();
+    bench.refused(&["log"], "--kind must be decision, fact or incident");
+    bench.refused(&["log", "--kind", "fact"], "blank: --as, --in, --title");
+    let mut stranger = LOG;
+    stranger[2] = "NOPE";
+    bench.refused(&stranger, "no room NOPE");
+    for path in ["/a", "a/", "a//b", "a/ b"] {
+        let mut args = LOG;
+        args[4] = path;
+        bench.refused(&args, "empty or space-edged part");
+    }
+    let long: &str = &"ก".repeat(201);
+    let mut args = LOG;
+    args[8] = long;
+    bench.refused(&args, "201 characters");
+    let tail = ["--as", "ORC", "--in", "a", "--title", "t"];
+    for key in ["plain", "rule:", "note:x", "rule:a b"] {
+        let mut args = vec!["set", key];
+        args.extend(tail);
+        bench.refused(&args, "is not one");
+    }
+    let secret = format!("rule:ghp_{}", "a1".repeat(12));
+    let mut args = vec!["set", &secret];
+    args.extend(tail);
+    bench.refused(&args, "looks like a secret");
+    bench.refused(&["set", "--as", "ORC"], "needs an id, key or words");
+    bench.refused(&["set", "rule:x"], "blank: --as, --in, --title");
+    bench.refused(
+        &["set", "rule:x", "--as", "NOPE", "--in", "a", "--title", "t"],
+        "no room NOPE",
+    );
+    bench.refused(
+        &[
+            "set", "room:NEW", "--as", "OTHER", "--in", "a", "--title", "t",
+        ],
+        "no room OTHER",
+    );
+}
+
+#[test]
+fn a_room_may_set_itself_into_being() {
+    let bench = Bench::new();
+    let args = [
+        "set",
+        "room:NEW",
+        "--as",
+        "NEW",
+        "--in",
+        "home/room",
+        "--title",
+        "New room",
+    ];
+    assert!(bench.succeeds(&args).ends_with("set room:NEW"));
+    bench.succeeds(&issue_with("--to", "NEW"));
+}
+
+#[test]
+fn the_newest_row_of_a_key_counts_and_the_older_are_history() {
+    let bench = Bench::new();
+    let first = id_of(&set(&bench, "rule:tone", "one", "old words"));
+    let second = id_of(&set(&bench, "rule:tone", "two", "middle words"));
+    let third = id_of(&set(&bench, "rule:tone", "three", "new words"));
+    let newest = bench.succeeds_lines(&["get", "rule:tone"]);
+    assert!(newest.contains("three\nkey: rule:tone"), "{newest}");
+    assert!(newest.contains(&format!("2 older, the last of them: cotx get {second}")));
+    assert!(!newest.contains("replaced by"));
+    let oldest = bench.succeeds_lines(&["get", &first]);
+    assert!(oldest.contains(&format!("replaced by {third}")), "{oldest}");
+    assert!(!oldest.contains("older"));
+    let found = bench.succeeds_lines(&["find", "words"]);
+    assert!(found.starts_with("1 found") && found.contains("new words"));
+}
+
+#[test]
+fn get_shows_a_ticket_with_state_and_steps_and_cuts_long_text() {
+    let bench = Bench::new();
+    let long: &'static str = "ย".repeat(1600).leak();
+    let mut args = ISSUE.to_vec();
+    args.extend(["--body", long]);
+    let id = id_of(&bench.succeeds(&args));
+    bench.succeeds(&["accept", &id, "--as", "WEB"]);
+    let step = id_of_step(&bench);
+    bench.succeeds(&["wait", &id, "--as", "WEB", "--saw", "a password from you"]);
+    let shown = bench.succeeds_lines(&["get", &id]);
+    assert!(shown.contains("to: WEB  state: waiting\nuat: menu opens"));
+    assert!(shown.contains("accept  \n") && shown.contains("wait  a password from you"));
+    assert!(shown.contains(&format!("100 characters more: cotx get {id} --all")));
+    assert!(!shown.contains(long));
+    let whole = bench.succeeds_lines(&["get", &id, "--all"]);
+    assert!(whole.contains(long) && !whole.contains("characters more"));
+    let shown = bench.succeeds_lines(&["get", &step]);
+    assert!(shown.contains(&format!("step of ticket {id}")), "{shown}");
+    bench.refused(&["get", "999"], "no row or key 999");
+    bench.refused(&["get", "rule:none"], "no row or key rule:none");
+    bench.refused(&["get"], "needs an id");
+    bench.refused(&["get", "1", "2"], "unexpected argument 2");
+}
+
+fn id_of_step(bench: &Bench) -> String {
+    let id: i64 = bench
+        .sql()
+        .query_row("SELECT max(id) FROM log", [], |row| row.get(0))
+        .unwrap();
+    id.to_string()
+}
+
+#[test]
+fn help_lists_every_command_briefly() {
+    let bench = Bench::new();
+    let help = bench.succeeds_lines(&["help"]);
+    assert_eq!(help, bench.succeeds_lines(&[]));
+    assert!(help.chars().count() <= 1200);
+    for word in [
+        "issue", "accept", "deliver", "check", "reject", "wait", "cancel", "log", "set", "get",
+        "ls", "find", "me", "help",
+    ] {
+        assert!(help.contains(word), "{word}");
+    }
+    bench.refused(&["help", "x"], "unexpected argument x");
+}
+
+#[test]
+fn every_option_of_every_command_is_read() {
+    let bench = Bench::new();
+    let mut issue = ISSUE.to_vec();
+    issue.extend(["--body", "the-body"]);
+    let id = id_of(&bench.succeeds(&issue));
+    let shown = bench.succeeds_lines(&["get", &id]);
+    for part in [
+        "  ORC  issue  site/home",
+        "Fix the menu",
+        "to: WEB",
+        "uat: menu opens",
+        "the-body",
+    ] {
+        assert!(shown.contains(part), "{part}: {shown}");
+    }
+    bench.succeeds(&["accept", &id, "--as", "WEB"]);
+    for (name, room) in [("wait", "WEB"), ("deliver", "WEB"), ("reject", "ORC")] {
+        let saw = format!("saw-{name}");
+        bench.succeeds(&[name, &id, "--as", room, "--saw", &saw]);
+        assert!(
+            bench
+                .succeeds_lines(&["get", &id])
+                .contains(&format!("{room}  {name}  {saw}"))
+        );
+    }
+    bench.succeeds(&["deliver", &id, "--as", "WEB", "--saw", "again"]);
+    bench.succeeds(&["check", &id, "--as", "ORC", "--saw", "saw-check"]);
+    assert!(
+        bench
+            .succeeds_lines(&["get", &id])
+            .contains("ORC  check  saw-check")
+    );
+    let other = id_of(&bench.succeeds(&ISSUE));
+    bench.succeeds(&["cancel", &other, "--as", "ORC", "--saw", "saw-cancel"]);
+    assert!(
+        bench
+            .succeeds_lines(&["get", &other])
+            .contains("ORC  cancel  saw-cancel")
+    );
+    let logged = note(&bench, "incident", "x/y", "log-title", "log-body");
+    let shown = bench.succeeds_lines(&["get", &logged]);
+    assert!(
+        shown.ends_with("WEB  incident  x/y\nlog-title\nlog-body"),
+        "{shown}"
+    );
+    set(&bench, "rule:r", "set-title", "set-body");
+    let shown = bench.succeeds_lines(&["get", "rule:r"]);
+    assert!(shown.contains("ORC  set  home/rule\nset-title") && shown.ends_with("set-body"));
+}

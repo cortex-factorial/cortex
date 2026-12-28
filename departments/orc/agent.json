@@ -1,0 +1,2 @@
+{ "rooms": [
+  { "id": "ORC", "name": "ORC", "kind": "orchestrator", "when": "always", "folder":"projects/orc","does":["Plans an order, hands it to lead rooms, checks, delivers","Keeps what is shared: the ledger (cotx, backups), library, scripts, rules, skills, departments"],"does_not":["Does what a department with a room does","Changes cotx itself","Switches on a hook without the owner's yes"] } ] }

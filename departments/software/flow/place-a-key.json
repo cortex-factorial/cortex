@@ -1,0 +1,7 @@
+{ "flow": "place-a-key",
+  "when": "a workflow or a program needs a key, or one is replaced",
+  "steps": [
+    {"step":"prepare","who":"DVO","skill":"devops-place-key","passes":"the five access checks done; told in the form of the skill: name, what for, what it may do, where to make it, where it will live, way A or B","fails":""},
+    {"step":"place","who":"owner","passes":"the value put where it belongs and \"done\"; no chat saw it","fails":""},
+    {"step":"enter","who":"DVO","skill":"devops-place-key","passes":"the name seen in each list, with who saw it; the entry \"Key <NAME>\" names every place, the original and the end; logged","fails":"place"},
+    {"step":"try","who":"DVO","skill":"devops-place-key","passes":"used in the workflow only in the step that needs it; a test run that puts nothing live, with the result of each job","fails":"place"} ] }

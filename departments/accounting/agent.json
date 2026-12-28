@@ -1,0 +1,6 @@
+{ "suits": "a small company's papers: receipts, invoices, slips, customer billing, month-end",
+  "rooms": [
+  {"id":"ACK","name":"Books checker","kind":"[HQ]","parent":"ORC","when":"a receipt, invoice or slip comes in, a customer is to be billed, or a month ends","needs":"the file or the agreement, inside the project folder","folder":"projects/accounting/checker","does":["Takes what comes in and issues it to ACL, so that ACK is the one who checks","Opens the document itself and compares every number","Redoes every sum"],"does_not":["Enters or mends an entry","Pays, transfers, files a return or sends anything"]},
+  {"id":"ACL","name":"Bookkeeper","kind":"child room","parent":"ACK","when":"ACK has issued a ticket","needs":"the file path or the agreement on the ticket","folder":"projects/accounting","does":["Reads documents and prepares entries and invoice drafts","Keeps the books after ACK has passed a line"],"does_not":["Says its own entry is right","Pays, transfers or files a return"]}
+],
+  "projects": [{"id":"accounting","owner":"ACK"}] }

@@ -1,0 +1,6 @@
+{ "flow": "post",
+  "when": "a post or an advertisement is prepared for the owner to publish",
+  "steps": [
+    {"step":"draft","who":"worker","passes":"the text and the picture at the size of the place, the link, and where each goes","fails":""},
+    {"step":"check","who":"lead","tool":"browser","passes":"looked at at that size; every claim is on the ticket; the link opens","fails":"draft"},
+    {"step":"publish","who":"owner","passes":"the owner publishes it, and decides what is spent","fails":"draft"} ] }

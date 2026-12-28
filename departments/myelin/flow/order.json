@@ -1,0 +1,7 @@
+{ "flow": "order",
+  "when": "the owner orders work, or your ticket comes back",
+  "steps": [
+    {"step":"take","who":"MAG","passes":"cotx find: no second ticket for one order; which project: the one whose lead room does this kind of work (cotx ls projects, then cotx ls projects/<name>); a customer or a subject is no new project","fails":""},
+    {"step":"issue","who":"MAG","passes":"one cotx issue to ORC, --in that project, never myelin; uat: what the owner sees where they use it (an online app: live, not a test copy); --body: the owner's words, word for word, by the file tool into work/<name>.txt in this room's folder, then from that folder \"$(cat '<file>')\"; tell the owner it is on its way","fails":""},
+    {"step":"check","who":"MAG","passes":"open or run the result where the owner uses it, each uat line; then always cotx check or cotx reject; a reject says what is missing, never who does it or how; not live yet is a reject, the release asks the owner's yes itself","fails":"issue"},
+    {"step":"tell","who":"MAG","passes":"end with the answer, in the owner's language and plain words: what is done, where to see it, what is not; where = the full path or address the owner opens; no room, ticket, commit or command, also not the way back; a yes of the owner is looked for on the tickets before you say it is missing","fails":"check"} ] }

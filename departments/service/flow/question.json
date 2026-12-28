@@ -1,0 +1,6 @@
+{ "flow": "question",
+  "when": "a ticket from the bridge asks how something is or where it stands",
+  "steps": [
+    {"step":"look","who":"SVC","passes":"cotx accept; cotx find, and the product's own files read (a project fact says where: cotx ls software); where it stands is seen, not remembered","fails":""},
+    {"step":"ask","who":"SVC","passes":"not known: one cotx issue to the room that knows (nobody clear: ORC); its delivery checked like any other","fails":""},
+    {"step":"answer","who":"SVC","passes":"cotx deliver --saw \"answer: <words for the customer>\"; still not known: say that it is not known","fails":"look"} ] }

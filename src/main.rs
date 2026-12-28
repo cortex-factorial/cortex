@@ -1,0 +1,260 @@
+use std::collections::HashMap;
+use std::ffi::OsString;
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use cotx::{Draft, Error, Issued, Move, Note, Page, Result, refuse};
+
+const HELP: &str = concat!(
+    "cotx ",
+    env!("CARGO_PKG_VERSION"),
+    r#"
+cotx init [<name> ...]
+cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
+cotx accept <id> --as <room> [--saw S]
+cotx deliver|check|reject|cancel <id> --as <room> --saw S
+cotx wait <id> --as <room> --saw "<question to the owner>"
+cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
+cotx set <key> --as <room> --in <path> --title T [--body B]
+cotx get <id|key> [--all]
+cotx ls [path] [--page N]
+cotx find "<words>" [--in <path>] [--page N]
+cotx me --as <room>
+cotx help
+keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one"#
+);
+
+struct Shape {
+    options: &'static [&'static str],
+    flags: &'static [&'static str],
+    least: usize,
+    most: usize,
+}
+
+struct Line {
+    name: String,
+    options: HashMap<String, String>,
+    plain: Vec<String>,
+}
+
+impl Line {
+    fn option(&self, name: &str) -> &str {
+        self.options.get(name).map_or("", String::as_str)
+    }
+
+    fn first(&self) -> &str {
+        self.plain.first().map_or("", String::as_str)
+    }
+
+    fn page(&self) -> Result<usize> {
+        match self.options.get("--page") {
+            None => Ok(1),
+            Some(text) => match text.parse() {
+                Ok(page) if page > 0 => Ok(page),
+                _ => refuse(format!("--page {text} is not a page; give 1 or more")),
+            },
+        }
+    }
+}
+
+fn shape(name: &str) -> Option<Shape> {
+    let (options, flags, least, most): (&[&str], &[&str], _, _) = match name {
+        "issue" => (
+            &["--as", "--to", "--in", "--title", "--uat", "--body"],
+            &[],
+            0,
+            0,
+        ),
+        "log" => (&["--as", "--in", "--kind", "--title", "--body"], &[], 0, 0),
+        "set" => (&["--as", "--in", "--title", "--body"], &[], 1, 1),
+        "get" => (&[], &["--all"], 1, 1),
+        "ls" => (&["--page"], &[], 0, 1),
+        "find" => (&["--in", "--page"], &[], 1, 1),
+        "me" => (&["--as"], &[], 0, 0),
+        "help" => (&[], &[], 0, 0),
+        "init" => (&[], &[], 0, usize::MAX),
+        _ if Move::named(name).is_some() => (&["--as", "--saw"], &[], 1, 1),
+        _ => return None,
+    };
+    Some(Shape {
+        options,
+        flags,
+        least,
+        most,
+    })
+}
+
+fn main() -> ExitCode {
+    match run(std::env::args_os().skip(1).collect()) {
+        Ok(done) => {
+            if !done.is_empty() {
+                let _ = writeln!(std::io::stdout(), "{done}");
+            }
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            let line = error.to_string().replace(char::is_control, " ");
+            let _ = writeln!(std::io::stderr(), "{line}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(raw: Vec<OsString>) -> Result<String> {
+    let mut words = Vec::with_capacity(raw.len());
+    for word in raw {
+        match word.into_string() {
+            Ok(word) => words.push(word),
+            Err(_) => return refuse("an argument is not valid Unicode; retype it"),
+        }
+    }
+    if words.is_empty() {
+        return Ok(HELP.to_string());
+    }
+    if words[0] == "hook" {
+        let event = match &words[1..] {
+            [event] => event.as_str(),
+            _ => "",
+        };
+        return Ok(ledger_file().map_or_else(
+            |cause| {
+                let _ = writeln!(std::io::stderr(), "{cause}");
+                String::new()
+            },
+            |file| cotx::hook(event, &file),
+        ));
+    }
+    let mut line = read(&words)?;
+    if line.name == "help" {
+        return Ok(HELP.to_string());
+    }
+    let file = ledger_file()?;
+    if line.name == "init" {
+        return cotx::init(&file, &line.plain);
+    }
+    let takes_room = shape(&line.name).is_some_and(|shape| shape.options.contains(&"--as"));
+    if takes_room
+        && let Ok(session) = std::env::var("CLAUDE_CODE_SESSION_ID")
+        && let Some(known) = cotx::room_of(&file, &session)
+    {
+        let given = line.options.entry("--as".into()).or_insert(known.clone());
+        if *given != known && line.name != "me" {
+            return refuse(format!("this chat is {known}, not {given}"));
+        }
+    }
+    let room = line.option("--as");
+    let mut ledger = cotx::open(&file)?;
+    match line.name.as_str() {
+        "issue" => {
+            let draft = Draft {
+                issuer: room,
+                receiver: line.option("--to"),
+                path: line.option("--in"),
+                title: line.option("--title"),
+                uat: line.option("--uat"),
+                body: line.option("--body"),
+            };
+            let (id, already) = match cotx::issue(&mut ledger, &draft)? {
+                Issued::New(id) => (id, ""),
+                Issued::Already(id) => (id, " already"),
+            };
+            Ok(format!("{id} issued to {}{already}", draft.receiver))
+        }
+        "log" => {
+            let note = match line.option("--kind") {
+                "decision" => Note::Decision,
+                "fact" => Note::Fact,
+                "incident" => Note::Incident,
+                _ => return refuse("--kind must be decision, fact or incident"),
+            };
+            let id = cotx::log(&mut ledger, note, &page(&line))?;
+            Ok(format!("{id} logged"))
+        }
+        "set" => {
+            let key = line.first();
+            let id = cotx::set(&mut ledger, key, &page(&line))?;
+            Ok(format!("{id} set {key}"))
+        }
+        "get" => cotx::get(&ledger, line.first(), line.options.contains_key("--all")),
+        "ls" => cotx::ls(&ledger, line.first(), line.page()?),
+        "find" => cotx::find(&ledger, line.first(), line.option("--in"), line.page()?),
+        "me" => cotx::me(&ledger, room),
+        name => {
+            let Some(step) = Move::named(name) else {
+                return refuse(format!("unknown command {name}; see cotx help"));
+            };
+            let text = line.first();
+            let Ok(id) = text.parse() else {
+                return refuse(format!("{text} is not a ticket id; give a number"));
+            };
+            cotx::step(&mut ledger, step, id, room, line.option("--saw"))?;
+            Ok(format!("{id} {} by {room}", step.rule().done))
+        }
+    }
+}
+
+fn page(line: &Line) -> Page<'_> {
+    Page {
+        room: line.option("--as"),
+        path: line.option("--in"),
+        title: line.option("--title"),
+        body: line.option("--body"),
+    }
+}
+
+fn read(words: &[String]) -> Result<Line> {
+    let Some((name, rest)) = words.split_first() else {
+        return refuse("no command; see cotx help");
+    };
+    let Some(shape) = shape(name) else {
+        return refuse(format!("unknown command {name}; see cotx help"));
+    };
+    let mut options = HashMap::new();
+    let mut plain = Vec::new();
+    let mut rest = rest.iter();
+    while let Some(word) = rest.next() {
+        if !word.starts_with("--") {
+            plain.push(word.clone());
+            continue;
+        }
+        let value = if shape.flags.contains(&word.as_str()) {
+            String::new()
+        } else if shape.options.contains(&word.as_str()) {
+            match rest.next().filter(|value| !value.starts_with("--")) {
+                Some(value) => value.clone(),
+                None => return refuse(format!("{word} has no value; write {word} <value>")),
+            }
+        } else {
+            return refuse(format!("unknown option {word} for {name}; see cotx help"));
+        };
+        if options.insert(word.clone(), value).is_some() {
+            return refuse(format!("{word} is given twice; give it once"));
+        }
+    }
+    if plain.len() < shape.least {
+        return refuse(format!("{name} needs an id, key or words; see cotx help"));
+    }
+    if let Some(extra) = plain.get(shape.most) {
+        return refuse(format!(
+            "unexpected argument {extra}; quote values that hold spaces"
+        ));
+    }
+    Ok(Line {
+        name: name.clone(),
+        options,
+        plain,
+    })
+}
+
+fn ledger_file() -> Result<PathBuf> {
+    if let Some(file) = std::env::var_os("COTX_DB").filter(|file| !file.is_empty()) {
+        return Ok(PathBuf::from(file));
+    }
+    match std::env::current_exe() {
+        Ok(program) => Ok(program.with_file_name("ledger.db")),
+        Err(cause) => Err(Error::Refused(format!(
+            "cannot find the program folder ({cause}); set COTX_DB"
+        ))),
+    }
+}

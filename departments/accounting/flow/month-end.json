@@ -1,0 +1,9 @@
+{ "flow": "month-end",
+  "when": "a month ends. ACK issues the ticket to ACL and checks what comes back",
+  "steps": [
+    {"step":"issue","who":"ACK","passes":"cotx issue --as ACK --to ACL names the month and where the bank statement the owner saved lies","fails":""},
+    {"step":"missing","who":"ACL","passes":"cotx accept; a list of documents not there, tickets still open and checked tickets with no line in the books","fails":""},
+    {"step":"match","who":"ACL","passes":"each bank line set against its entry, each entry against the bank; every difference explained line by line or named as open","fails":""},
+    {"step":"page","who":"ACL","passes":"one page in projects/accounting/work: totals, what is missing, what is open; cotx deliver with its path","fails":""},
+    {"step":"redo","who":"ACK","passes":"ACK opens the statement and the books itself, redoes the sums another way, compares each book line with its ticket; cotx check, or cotx reject with the line that is wrong","fails":"match"},
+    {"step":"show","who":"owner","passes":"the owner gets the one page; paying and filing are the owner's","fails":""} ] }

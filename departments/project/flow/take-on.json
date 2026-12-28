@@ -1,0 +1,7 @@
+{ "flow": "take-on",
+  "when": "a client's piece of work is taken on, or what was agreed about it changes",
+  "steps": [
+    {"step":"take","who":"PRJ","passes":"cotx accept; cotx get of the ticket and cotx find with the short name of the work: a record that is there is continued, not made twice","fails":""},
+    {"step":"record","who":"PRJ","passes":"the record holds what was agreed, each thing due with its date and who has it, what is missing and from whom, and what waits on the owner","fails":""},
+    {"step":"log","who":"PRJ","passes":"a new record: cotx log --kind fact --in project/<short name> with its path, so other rooms find it","fails":""},
+    {"step":"deliver","who":"PRJ","passes":"cotx deliver --saw with the path, the next date, what is missing and what waits on the owner","fails":"record"} ] }

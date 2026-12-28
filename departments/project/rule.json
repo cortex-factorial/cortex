@@ -1,0 +1,7 @@
+[
+  {"key":"one-record","room":"PRJ","topic":"record","text":"One record file for each piece of a client's work, in projects/project/work; where it stands is read there, not remembered.","why":"A chat woken weeks later knows nothing."},
+  {"key":"agreed","room":"PRJ","topic":"facts","text":"Agreed is only what the owner or the client said or wrote, with where and when; a date, price or scope nobody said is listed as missing.","why":"A guessed date is read as a promise."},
+  {"key":"changes","room":"PRJ","topic":"changes","text":"A change to what was agreed is a new line with its date and who said it; the old line stays.","why":"Somebody will ask what was agreed first."},
+  {"key":"missing","room":"PRJ","topic":"missing","text":"Each missing paper or answer says what, from whom, asked on which day and what it holds up.","why":"\"Still waiting\" does not say whom to ask."},
+  {"key":"client-data","room":"PRJ","topic":"data","text":"A client's contacts and papers stay in the project folder; the ledger gets a short name for the work and the file path.","why":"The ledger is read by every room, and a row is never erased."}
+]

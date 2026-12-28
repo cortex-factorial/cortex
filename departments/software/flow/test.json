@@ -1,0 +1,6 @@
+{ "flow": "test",
+  "when": "a change is tried on a staging server",
+  "steps": [
+    {"step":"ticket","who":"lead","skill":"software-ticket","passes":"the build, the account and the steps named (retest form)","fails":""},
+    {"step":"test","who":"SWT","tool":"browser","passes":"the build on staging is the commit on the ticket; for each step the account, the build and what was seen; one verdict: passed, failed, could not reproduce, partly tested","fails":""},
+    {"step":"judge","who":"lead","skill":"software-review","passes":"every step done; a step not done is named and is no pass","fails":"test"} ] }

@@ -1,0 +1,224 @@
+mod common;
+
+use common::*;
+use cotx::{Draft, Issued, Move, Page};
+
+#[test]
+fn ls_goes_one_level_at_a_time_twelve_a_page() {
+    let bench = Bench::new();
+    for number in 0..15 {
+        note(&bench, "fact", "site", &format!("row {number:02}"), "");
+    }
+    note(&bench, "fact", "site/home", "deep", "");
+    note(&bench, "fact", "site/about/team", "deeper", "");
+    note(&bench, "fact", "siteother", "not under site", "");
+    let id = bench.issued();
+    bench.succeeds(&["accept", &id, "--as", "WEB"]);
+    let root = bench.succeeds_lines(&["ls"]);
+    assert_eq!(root, "the ledger\n  home/  4\n  site/  18\n  siteother/  1");
+    let first = bench.succeeds_lines(&["ls", "site/"]);
+    let lines: Vec<&str> = first.lines().collect();
+    assert_eq!(lines.len(), 14, "{first}");
+    assert_eq!(&lines[..3], ["site", "  about/  1", "  home/  2"]);
+    assert!(lines[3].ends_with("row 14"));
+    assert_eq!(lines[13], "more: cotx ls site --page 2");
+    let second = bench.succeeds_lines(&["ls", "site", "--page", "2"]);
+    assert_eq!(second.lines().count(), 6, "{second}");
+    assert!(second.ends_with("row 00") && !second.contains("more:"));
+    assert!(
+        bench
+            .succeeds_lines(&["ls", "nowhere"])
+            .starts_with("nothing at nowhere")
+    );
+    assert!(
+        bench
+            .succeeds_lines(&["ls", "site", "--page", "9"])
+            .starts_with("nothing at site, page 9")
+    );
+    for page in ["0", "-1", "x"] {
+        bench.refused(&["ls", "--page", page], "is not a page");
+    }
+    let huge = usize::MAX.to_string();
+    assert!(
+        bench
+            .succeeds_lines(&["ls", "--page", &huge])
+            .starts_with("nothing")
+    );
+    assert!(
+        bench
+            .succeeds_lines(&["find", "row", "--page", &huge])
+            .contains("no page")
+    );
+}
+
+#[test]
+fn find_wants_every_word_in_thai_too_and_short_words_count() {
+    let bench = Bench::new();
+    note(&bench, "fact", "a", "แก้เมนูหน้าแรก", "ลูกค้าแจ้ง qa");
+    note(&bench, "fact", "a", "เมนูหลังบ้าน", "ทีมแจ้ง");
+    note(
+        &bench,
+        "fact",
+        "b/c",
+        "menu colour",
+        "the go button is 100% red",
+    );
+    let count = |args: &[&str]| -> String {
+        let out = bench.succeeds_lines(args);
+        out.lines().next().unwrap().to_string()
+    };
+    assert_eq!(count(&["find", "เมนู"]), "2 found");
+    assert_eq!(count(&["find", "เมนู ลูกค้า"]), "1 found");
+    assert_eq!(count(&["find", "เมนู qa"]), "1 found");
+    assert_eq!(count(&["find", "qa"]), "1 found");
+    assert_eq!(count(&["find", "GO"]), "1 found");
+    assert_eq!(count(&["find", "MENU red"]), "1 found");
+    assert_eq!(count(&["find", "0%"]), "1 found");
+    assert_eq!(count(&["find", "_"]).split(' ').next(), Some("nothing"));
+    assert_eq!(count(&["find", "menu", "--in", "b"]), "1 found");
+    assert_eq!(count(&["find", "menu", "--in", "b/c/"]), "1 found");
+    let none = bench.succeeds_lines(&["find", "menu absent", "--in", "a"]);
+    assert!(
+        none.starts_with("nothing has all of: menu absent") && none.contains("no --in"),
+        "{none}"
+    );
+    let one = bench.succeeds_lines(&["find", "absent"]);
+    assert!(one.starts_with("nothing has all of: absent"), "{one}");
+    for odd in ["\"", "a\"b c*", "AND OR NOT", "(x", "-", "col:val"] {
+        bench.succeeds_lines(&["find", odd]);
+    }
+    bench.refused(&["find", " "], "no words to find");
+    bench.refused(&["find"], "needs an id, key or words");
+    bench.refused(&["find", "a", "b"], "unexpected argument b");
+}
+
+#[test]
+fn find_shows_two_whole_decisions_first_eight_a_page() {
+    let bench = Bench::new();
+    for number in 0..9 {
+        note(
+            &bench,
+            "fact",
+            "a",
+            "deploy deploy",
+            &format!("body {number}"),
+        );
+    }
+    let long = format!("deploy {}", "z".repeat(800));
+    note(&bench, "decision", "a", "about release", &long);
+    let out = bench.succeeds_lines(&["find", "deploy"]);
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines[0], "10 found");
+    assert!(lines[1].contains("decision  about release  [a]"), "{out}");
+    assert!(out.contains("characters more: cotx get"));
+    assert!(out.ends_with("more: add --page 2"));
+    assert_eq!(out.matches("  fact  ").count(), 7);
+    assert_eq!(out.matches("body ").count(), 1);
+    let second = bench.succeeds_lines(&["find", "deploy", "--page", "2"]);
+    assert_eq!(second.lines().count(), 3, "{second}");
+    assert!(!second.contains("body "));
+}
+
+#[test]
+fn me_shows_the_room_its_keys_and_only_its_turns() {
+    let bench = Bench::new();
+    bench.succeeds(&[
+        "set",
+        "room:WEB",
+        "--as",
+        "ORC",
+        "--in",
+        "home/room",
+        "--title",
+        "Web room",
+        "--body",
+        "makes pages",
+    ]);
+    for key in [
+        "rule:all",
+        "rule:WEB/own",
+        "rule:API/other",
+        "flow:ship",
+        "skill:WEB/css",
+    ] {
+        set(&bench, key, &format!("title of {key}"), "hidden body");
+    }
+    set(&bench, "flow:ship", "newer flow", "");
+    let out = bench.succeeds_lines(&["me", "--as", "WEB"]);
+    assert_eq!(
+        out,
+        "WEB: Web room\nmakes pages\nno ticket waits for you\nflow:ship  newer flow\nrule:WEB/own  hidden body\nrule:all  title of rule:all\nskill:WEB/css  title of skill:WEB/css"
+    );
+    let id = bench.issued();
+    let turn = |room: &str| -> String {
+        let out = bench.succeeds_lines(&["me", "--as", room]);
+        out.lines()
+            .find(|line| line.starts_with(&format!("{id}  ")))
+            .unwrap_or("")
+            .to_string()
+    };
+    let expect = |web: &str, orc: &str| {
+        for (room, next) in [("WEB", web), ("ORC", orc)] {
+            let line = turn(room);
+            if next.is_empty() {
+                assert_eq!(line, "", "{room}");
+            } else {
+                assert_eq!(line, format!("{id}  Fix the menu  -> {next}"));
+            }
+        }
+    };
+    expect("accept", "");
+    bench.succeeds(&["accept", &id, "--as", "WEB"]);
+    expect("deliver", "");
+    bench.succeeds(&["wait", &id, "--as", "WEB", "--saw", "x"]);
+    expect("waiting on the owner, then deliver", "");
+    bench.succeeds(&["deliver", &id, "--as", "WEB", "--saw", "x"]);
+    expect("", "check or reject");
+    bench.succeeds(&["check", &id, "--as", "ORC", "--saw", "x"]);
+    expect("", "");
+    bench.refused(&["me"], "blank: --as");
+    bench.refused(&["me", "--as", "NOPE"], "no room NOPE");
+}
+
+#[test]
+fn me_stays_short_with_many_tickets_and_rules() {
+    let bench = Bench::new();
+    let mut ledger = cotx::open(&bench.db).unwrap();
+    let mut ids = Vec::new();
+    for number in 0..40 {
+        let title = format!("ticket {number:02}");
+        let draft = Draft {
+            issuer: "ORC",
+            receiver: "WEB",
+            path: "a/b",
+            title: &title,
+            uat: "u",
+            body: "",
+        };
+        match cotx::issue(&mut ledger, &draft).unwrap() {
+            Issued::New(id) | Issued::Already(id) => ids.push(id),
+        }
+    }
+    cotx::step(&mut ledger, Move::Accept, ids[0], "WEB", "").unwrap();
+    for number in 0..100 {
+        let page = Page {
+            room: "ORC",
+            path: "home/rule",
+            title: "a rule",
+            body: "",
+        };
+        cotx::set(&mut ledger, &format!("rule:r{number:03}"), &page).unwrap();
+    }
+    let first = bench.succeeds_lines(&["me", "--as", "WEB"]);
+    assert_eq!(first.lines().count(), 1 + 30 + 1 + 8 + 1, "{first}");
+    assert!(first.ends_with("\nand 70 more rules"), "{first}");
+    assert!(first.contains("\nand 32 more tickets\nrule:"), "{first}");
+    assert!(first.contains("ticket 01") && !first.contains("ticket 09"));
+    let shown: Vec<&str> = first
+        .lines()
+        .filter_map(|line| line.split("  ").nth(1))
+        .filter(|title| title.starts_with("ticket "))
+        .collect();
+    let expected: Vec<String> = (1..9).map(|number| format!("ticket {number:02}")).collect();
+    assert_eq!(shown, expected);
+}

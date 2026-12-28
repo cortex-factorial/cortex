@@ -1,0 +1,7 @@
+{ "flow": "take-back",
+  "when": "what went online is wrong and the earlier state is wanted",
+  "steps": [
+    {"step":"prepare","who":"DVO","passes":"what is live now and the way back from the release ticket, checked against the host, and what stays changed (data, settings, keys)","fails":""},
+    {"step":"yes","who":"owner","passes":"the owner's yes to this way back stands on the ticket (cotx wait)","fails":""},
+    {"step":"take back","who":"DVO","passes":"the one command or click of the way back, and nothing beside it; one only the user can press: named to them, and waited for","fails":"prepare"},
+    {"step":"look","who":"DVO","tool":"browser","passes":"the live site read only shows the earlier commit; what was seen","fails":"prepare"} ] }

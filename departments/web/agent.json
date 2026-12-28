@@ -1,0 +1,6 @@
+{ "suits": "a web site, a landing page and sales material: pictures, clips, posts, advertisements",
+  "rooms": [
+  {"id":"WEL","name":"Web lead","kind":"[HQ]","parent":"ORC","when":"something is to be shown to people outside: a web site, a landing page, a picture story, a post, an advertisement","needs":"who it is for and where it will be seen","folder":"projects/web","does":["Turns a request into tickets","Opens what comes back at the size people see it","Shows the owner each piece with the full path of its folder"],"does_not":["Publishes, sends or spends"]},
+  {"id":"WEM","name":"Web maker","kind":"child room","parent":"WEL","when":"pages, pictures or clips take long enough to run beside other work","needs":"the story and the facts on the ticket","folder":"projects/web/maker","does":["Makes the pages, pictures, clips and texts of one ticket"],"does_not":["Changes the story or adds a claim the ticket does not give"]}
+],
+  "projects": [{"id":"web","owner":"WEL"}] }

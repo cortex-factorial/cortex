@@ -1,0 +1,9 @@
+{ "flow": "page",
+  "when": "a web site, a landing page or a picture story",
+  "steps": [
+    {"step":"brief","who":"lead","skill":"software-ticket","passes":"who it is for, where it is seen, the one action, the facts word for word, and the owner's own pictures of what is shown (photographs, logo) as files on the ticket; a thing for sale with no photograph: the lead asks the owner ONCE with cotx wait, before the story, naming three ways: send photographs; agree to stand-in pictures, marked as stand-ins until replaced; or a page of words only. A one-page order does not skip this question","fails":""},
+    {"step":"story","who":"worker","passes":"the parts in order, each with its words and what is in its picture, and the first piece made","fails":""},
+    {"step":"approve","who":"owner","passes":"the owner's yes to the story and the first piece; one page whose words and facts all stand on the ticket skips this step: it is itself the first piece","fails":"story"},
+    {"step":"make","who":"worker","skill":"web-build","passes":"every part of the story made, and nothing added; a product with something inside or some working that its photograph cannot show: one line drawing beside the photograph (skill web-hairline); a 3D piece: the model with sculta, shown with three (skill web-threejs-scene)","fails":""},
+    {"step":"check","who":"lead","skill":"web-check","tool":"browser","passes":"each piece looked at, at the size people see it; every word and number is on the ticket","fails":"make"},
+    {"step":"show","who":"owner","passes":"the owner has seen it and publishes, or says what is wrong","fails":"make"} ] }

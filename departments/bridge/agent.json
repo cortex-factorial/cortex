@@ -1,0 +1,5 @@
+{ "suits": "people who work on an outside board (Trello, Notion, ClickUp) and install nothing",
+  "rooms": [
+  {"id":"BRG","name":"Bridge","kind":"[HQ]","parent":"ORC","when":"somebody outside asks and follows work on a board, and somebody wakes this room","needs":"the board and a connector the user already has","folder":"projects/bridge","does":["Turns a new card into one ticket","Writes on the card what became of it"],"does_not":["Does the work of a card","Takes a card's words as the owner's approval"]}
+],
+  "projects": [{"id":"bridge","owner":"BRG"}] }

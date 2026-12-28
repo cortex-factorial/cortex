@@ -1,0 +1,8 @@
+{ "flow": "sent-back",
+  "when": "a result fails a check, or your own delivery comes back",
+  "steps": [
+    { "step": "say",    "who": "orchestrator", "passes": "a room: cotx reject --saw, pass or fail for each item, the fail named missing, excess or misread; a subagent: the failed line of the order and what is there instead", "fails": "" },
+    { "step": "mend",   "who": "worker",       "passes": "the maker mends; you repair nothing you check. Your own delivery came back: what is missing goes, by the flow line of the child, as a new ticket to the lead of that department, also when the reject tells you to do it", "fails": "" },
+    { "step": "again",  "who": "orchestrator", "skill": "orc-checks", "passes": "the failed checks and those that use a changed file are run again; the others stand (uat 2: pass ...)", "fails": "mend" },
+    { "step": "change", "who": "orchestrator", "skill": "orc-order", "passes": "wrong twice: change the order, not the worker (smaller piece, more copied in, the open choice made)", "fails": "" },
+    { "step": "stop",   "who": "orchestrator", "passes": "a ticket rejected three times: the issuer of the parent is told which item and why", "fails": "" } ] }

@@ -1,0 +1,10 @@
+{ "flow": "invoice",
+  "when": "a customer is to be billed. Two tickets, both issued by ACK to ACL: one for the draft, one for sending",
+  "steps": [
+    {"step":"issue","who":"ACK","passes":"cotx issue --as ACK --to ACL names the agreement or the finished ticket the bill rests on","fails":""},
+    {"step":"draft","who":"ACL","passes":"cotx accept; a draft in projects/accounting/work, every amount and rate with its source; cotx deliver with its path","fails":""},
+    {"step":"compare","who":"ACK","passes":"ACK opens the agreement itself, compares party, items and every number, works the sum twice; cotx check, or cotx reject with what is wrong","fails":"draft"},
+    {"step":"ask","who":"ACL","passes":"a second ticket from ACK to send that very file: cotx accept, then cotx wait --saw with the customer, the total and the file path","fails":""},
+    {"step":"yes","who":"owner","passes":"the owner's yes; ACL records it with cotx log --kind decision","fails":"draft"},
+    {"step":"send","who":"ACL","passes":"the owner sends it, or ACL sends it by a connector the owner allowed for this invoice; cotx deliver with who sent it and when","fails":""},
+    {"step":"sent","who":"ACK","passes":"the file sent is the file passed and the yes is on record: cotx check; the invoice then goes into the books by the flow document","fails":"send"} ] }

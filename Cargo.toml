@@ -1,0 +1,12 @@
+[package]
+name = "cotx"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+regex = { version = "1.13.2", default-features = false, features = ["std", "unicode"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+
+[profile.release]
+strip = true

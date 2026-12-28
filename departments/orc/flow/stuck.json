@@ -1,0 +1,8 @@
+{ "flow": "stuck",
+  "when": "cotx me shows a ticket not taken or waiting, or a room cannot go on",
+  "steps": [
+    { "step": "late",     "who": "orchestrator", "passes": "not accepted: its number sent once more; a second time another tool in a new ticket, or cancelled and issued to another room. Delivered and unchecked: checked now", "fails": "" },
+    { "step": "tool",     "who": "orchestrator", "passes": "a room asks the owner for a step of a tool: a delivery is rejected with: do this step yourself, try two ways, say what you tried; a step that belongs to the owner of a shared item moves to that room", "fails": "" },
+    { "step": "decide",   "who": "orchestrator", "passes": "reversible, inside the order and no money: decided and recorded with cotx log --as ORC --in <path> --kind decision --title <what> --body <why>, with why and what is lost if it is wrong", "fails": "" },
+    { "step": "escalate", "who": "orchestrator", "passes": "one of the four things of the owner: cotx wait <your ticket> --as ORC --saw \"<way 1>; <way 2>; <need>\"", "fails": "" },
+    { "step": "answer",   "who": "owner",        "passes": "the answer is on the ticket; the rest went on meanwhile", "fails": "" } ] }

@@ -1,0 +1,146 @@
+<p align="center"><img src="art/hero.jpg" width="100%" alt="Cortex: a pixel-art cavern with a glowing blue core in the middle, lamp-lit department chambers around it, and small workers carrying tickets along glowing paths. A shared memory and ticket ledger for your Claude Code chats."></p>
+
+I had about twenty AI rooms working for me, and I was the only one who remembered anything. So I built them a memory I could check. Twelve weeks later, sixty-two rooms had worked in it.
+
+**Cortex is one Rust program, `cotx`, that gives your Claude Code chats ("rooms") a shared record of what was ordered, who did it, who checked it and why.**
+
+It is a work tool, not a game. The cave is just how we picture it.
+
+[How it works](docs/how-it-works.md) · [Install](docs/install.md) · [First day](docs/first-day.md) · [Departments](docs/departments.md) · [Make it yours](docs/make-it-yours.md) · [Commands](docs/commands.md) · [FAQ](docs/faq.md)
+
+<img src="art/banner-dig.png" width="100%" alt="Dig your first chamber">
+<img src="art/scene-dig.svg" width="100%" alt="A worker breaks through the rock with a pickaxe while another hangs the first lamp in a new chamber.">
+
+Windows PowerShell, from the repository folder. You need Git, Rust, a C compiler and Claude Code.
+
+```powershell
+cargo build --release --target-dir target
+$Cortex = "$env:USERPROFILE\cortex"; New-Item -ItemType Directory -Force "$Cortex\.cotx" | Out-Null
+Copy-Item target\release\cotx.exe "$Cortex\.cotx\"; Copy-Item -Recurse departments, praxis, skills "$Cortex\.cotx\"
+$env:Path = "$Cortex\.cotx;$env:Path"
+cotx init accounting-office
+```
+
+More on PATH, hooks and upgrades: [install guide](docs/install.md). Then open a chat in one of the folders it prints: [your first day](docs/first-day.md).
+
+<img src="art/banner-send.png" width="100%" alt="Send a ticket into the dark">
+<img src="art/ticket-road.svg" width="100%" alt="Animation: a ticket travels from you to a room, through the check gate, into the core. Every step is kept with who and when.">
+
+Open the chat of your assistant room and say it in your own words:
+
+> Add our opening hours to the home page. I want to see them when I open it on my phone.
+
+You type no commands. The room turns your words into a ticket, with what you expect to see, and hands it to the orchestrator, who does it or passes it on. You open each room's chat once; after that the rooms can wake each other with the ticket number. [How it works](docs/how-it-works.md)
+
+<details>
+<summary>What the room writes for you</summary>
+
+```powershell
+cotx issue --as MAG --to ORC --in shop/site `
+  --title "Add opening hours to the home page" `
+  --uat "The home page shows the opening hours"
+```
+
+</details>
+
+<img src="art/banner-gate.png" width="100%" alt="Nobody closes their own work">
+<img src="art/scene-gate.svg" width="100%" alt="A worker waits at an amber gate with a ticket while an inspector studies the finished model through a magnifying glass.">
+
+The room that does the work cannot pass it. Only the room that asked can check or reject, and it has to write down what it saw.
+
+<img src="art/terminal-gate.svg" width="100%" alt="Terminal: ticket 110 is issued, accepted and delivered. ORC tries to check its own delivery and is refused: only MAG may check ticket 110. MAG then checks it.">
+
+<sub>Real `cotx` output from a throwaway home, long lines wrapped. A room is a name given to the program, not a verified identity.</sub>
+
+<img src="art/banner-pick.png" width="100%" alt="Pick your praxis">
+<img src="art/scene-wing.svg" width="100%" alt="A whole wing of the cave behind one archway: several connected lamp-lit chambers with workers in each, and a glowing path leading back to the core.">
+
+A **praxis** is a whole practice, ready to work: its roles, flows, rules and skills. The word is Greek for doing; in the brain it is the learned skill that takes several regions at once.
+
+Every praxis is made of four parts. This is what they look like in the accounting department:
+
+| Part | What it settles | For example |
+|---|---|---|
+| **Role** | who does what, and what they may not do | `ACK` opens the document and compares every number; it never enters one. `ACL` enters them; it never says its own entry is right. |
+| **Flow** | in which case who hands work to whom, and who gets it back | a receipt comes in: `ACK` orders → `ACL` drafts → `ACK` compares it with the paper → wrong: back to `ACL`; right: `ACL` enters it |
+| **Rule** | what holds in every step, and why | every sum is worked out twice, in two ways; no room pays or transfers anything |
+| **Skill** | how one room does its own part well | `read-document`: how `ACL` reads a long document |
+
+A flow is a relay between rooms. Here is one from `software-house`:
+
+<img src="art/relay.svg" width="100%" alt="A customer reports a fault: BRG takes the card, SVC sorts the fault, SWL splits and checks the work, SWD mends it and DVO puts it live. Each ticket goes out to the next room, and each result comes back to the room that asked, which checks or rejects it.">
+
+Pick the one that is closest to your work:
+
+| Praxis | Its own department | Roles | Flows | Rules | Skills |
+|---|---|---|---|---|---|
+| `accounting-office` | accounting: documents, invoices, month-end | 7 | 15 | 46 | 3 |
+| `software-house` | software and DevOps: build, fix, test, release | 9 | 18 | 58 | 8 |
+| `web-studio` | web: pages, posts, sales material | 7 | 14 | 49 | 13 |
+
+All three also bring your assistant, the orchestrator, a project room that keeps a client's work together over weeks, customer support, and a bridge to an outside board. It is all plain JSON and Markdown: read it, change it, add your own.
+
+```text
+departments/accounting/
+  agent.json     roles
+  flow/          document.json  invoice.json  month-end.json
+  rule.json      rules, each with its reason
+  skill.json     the skills it uses
+praxis/accounting-office.json     which departments belong together
+```
+
+Only want one department? That works too: `cotx init web`. [Meet the departments](docs/departments.md)
+
+<img src="art/banner-memory.png" width="100%" alt="The core remembers">
+<img src="art/scene-memory.svg" width="100%" alt="In a library around the glowing core, one worker reads an old stone tablet and another adds a new one to the stack.">
+
+Months later, ask any room:
+
+> Why are the opening hours under the header?
+
+The room looks it up by keyword and answers from the row: what was decided, by whom, when and why. Rooms write these rows as they work; you do not.
+
+<details>
+<summary>What the rooms run</summary>
+
+```powershell
+cotx log --as ORC --in shop/site --kind decision `
+  --title "Opening hours live under the header" `
+  --body "Why: visitors look there first. By: the owner."
+cotx find "opening hours"
+```
+
+</details>
+
+Changing a rule adds a new row and keeps the old one. In normal use `cotx` neither edits nor deletes history; whoever owns the machine can.
+
+<img src="art/banner-build.png" width="100%" alt="Build your own chamber">
+<img src="art/scene-build.svg" width="100%" alt="Workers unroll a blueprint and carry beams and a stove into a freshly dug kitchen chamber as a new glowing path is connected.">
+
+Need a kitchen? Make `.cotx\departments\kitchen\agent.json` in your Cortex home, say who lives there, then:
+
+```powershell
+cotx init kitchen
+```
+
+You can add a whole praxis of your own with one small file.
+
+The full recipe: [make it yours](docs/make-it-yours.md). Every command: [commands](docs/commands.md).
+
+<img src="art/banner-before.png" width="100%" alt="Before you dig">
+
+- **It costs more.** More chats, more time and more tokens than asking one chat.
+- **You open the first chat of each room.** After that rooms can wake each other, where your app lets chats message each other and they run in the same permission mode.
+- **It is built for Claude Code.** The `cotx` commands run in any terminal; the room cards, settings and skills are made for Claude Code.
+- **It has been tested on Windows only.**
+- **Secret masking catches some shapes, not all.** Keep secrets out of the folders rooms work in.
+
+Read [KNOWN-ISSUES.md](KNOWN-ISSUES.md) before you start. Questions: [FAQ](docs/faq.md).
+
+---
+
+<p align="center"><img src="art/icon.png" width="72" alt="Cortex Factorial"><br><b>MIT License</b></p>
+
+Cortex is MIT licensed ([LICENSE](LICENSE)); skills made by others keep their own terms ([THIRD_PARTY.md](THIRD_PARTY.md)).
+
+Designed and directed by me. Code written with Claude, under the same ledger it was building.

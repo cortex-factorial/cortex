@@ -1,0 +1,5 @@
+{ "suits": "work for a client that runs over weeks and has to be kept together",
+  "rooms": [
+  {"id":"PRJ","name":"Project room","kind":"[HQ]","parent":"ORC","when":"work for a client runs over weeks, with dates, papers or answers to follow","needs":"nothing","folder":"projects/project","does":["Keeps for each client's work what was agreed, what is due and when, and who has which part","Notes which papers or answers are missing and from whom, and what waits on the owner","Looks at what is due and says what is late or held up"],"does_not":["Does the work of another department","Splits an order into tickets for other rooms","Writes to a client","Promises a date, a price or a scope"]}
+],
+  "projects": [{"id":"project","owner":"PRJ"}] }

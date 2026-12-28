@@ -1,0 +1,177 @@
+# Install, upgrade, back up, move, remove
+
+Checked on Windows 11 with Windows PowerShell 5.1. Mac and Linux are not tested. Claude Code itself was not running during the check.
+
+## You need
+
+- Git and a recent Rust toolchain (checked with 1.101).
+- A C compiler, for the bundled SQLite. On Windows: the MSVC build tools.
+- Claude Code.
+- Whatever your departments' skills use: see [departments.md](departments.md).
+
+## Install
+
+In the repository folder:
+
+```powershell
+cargo build --release --target-dir target
+```
+
+Choose a folder to be your Cortex home. Do not use your user folder itself. Every later command on this page uses `$Cortex`, so set it again in a new window.
+
+```powershell
+$Cortex = "$env:USERPROFILE\cortex"
+New-Item -ItemType Directory -Force "$Cortex\.cotx" | Out-Null
+Copy-Item target\release\cotx.exe "$Cortex\.cotx\"
+Copy-Item -Recurse departments, praxis, skills "$Cortex\.cotx\"
+```
+
+These copy commands are for a first install. For an existing home see Upgrade.
+
+## PATH
+
+The rooms call `cotx` by name. For the current window:
+
+```powershell
+$env:Path = "$Cortex\.cotx;$env:Path"
+```
+
+To keep it, add the full path of `.cotx` to the Path variable in "Edit environment variables for your account", then restart your terminal and Claude Code.
+
+## Create the home
+
+A praxis is a whole practice, ready to work: its rooms, rules, flows and skills. The word is Greek for doing; in the brain it is the learned skill that takes several regions at once. It is made of departments; a department is rooms, rules, flows and skills.
+
+```powershell
+cotx init
+cotx init software-house
+cotx me --as MAG
+```
+
+The first line lists each praxis with its departments, then the departments. The second installs what you name, a praxis or single departments, with `core`, `myelin` and `orc`. The third shows that the ledger answers.
+
+`init` creates the ledger, a folder for each room, the skills under `.claude\skills` and a `CLAUDE.md` at the top of the home. A `CLAUDE.md` that is already there is left as it is; add the lines of `departments\CLAUDE.template.md` to it yourself. You can run `init` again with more names.
+
+## The two hooks
+
+`init` writes `.claude\settings.json` into each room folder: the two hooks and the list of secret files below. If a different one is there already, also one you have edited, `init` leaves it and prints `is there; add the two hooks by hand`. It prints that on later runs too, also after you have added them. Such a file gets no list from `init`. Add the two entries with the full path of your `cotx.exe`, backslashes doubled:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "C:\\Users\\you\\cortex\\.cotx\\cotx.exe", "args": ["hook", "start"] } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "C:\\Users\\you\\cortex\\.cotx\\cotx.exe", "args": ["hook", "say"] } ] }
+    ]
+  }
+}
+```
+
+If the file already has `SessionStart` or `UserPromptSubmit`, add the inner `{ "hooks": [...] }` entry to that list. What the hooks do: [how-it-works.md](how-it-works.md#the-two-hooks).
+
+## Secret files a room may not read
+
+The same file holds `permissions.deny` rules, taken from `<home>\.cotx\departments\core\deny.json`. They name `.env` and its usual variants (not `.env.example`), private keys (`*.pem`, `*.key`, `*.ppk`, `*.p12`, `*.pfx`, `id_rsa`, `id_ed25519` and the like), `credentials.json`, `.git-credentials`, and your `.ssh`, `.aws`, `.azure`, `.kube` and `gcloud` folders. How the rules work: [Claude Code permissions](https://code.claude.com/docs/en/permissions).
+
+**What it stops**, going by that documentation (not yet tried with a live chat):
+
+- Claude Code's own file tools reading or searching a named file, and editing or writing it.
+- Shell commands that Claude Code recognises as reading a file, such as `cat .env`.
+
+**What it does not stop:**
+
+- A program the room runs, such as a Python or Node script, or a command that reads without naming the file, such as `grep -r`.
+- PowerShell commands such as `Get-Content`: the documentation does not say these rules cover them. Do not count on it.
+- A file an MCP server opens itself.
+- A secret in a file with another name.
+- `.env.<another word>` outside the folder of the room that is chatting.
+- A chat opened in a folder that is not a room folder.
+
+It also keeps a room from a harmless file of these names, such as a public certificate in a `.pem` file or a folder called `.env`.
+
+**Turn it off.** For a room that exists, delete lines from `permissions.deny` in its `.claude\settings.json`, or the whole list; running `init` again does not put them back. For rooms made later, edit `deny.json`, or make it `[]`. An upgrade replaces `deny.json` with the shipped one.
+
+## Upgrade
+
+Close the chats. Get the new source, build it as above, then:
+
+```powershell
+Copy-Item -Force target\release\cotx.exe "$Cortex\.cotx\"
+Copy-Item -Recurse -Force departments\* "$Cortex\.cotx\departments\"
+Copy-Item -Recurse -Force praxis\* "$Cortex\.cotx\praxis\"
+Copy-Item -Recurse -Force skills\* "$Cortex\.cotx\skills\"
+cotx init software-house
+```
+
+In the last line name everything you installed.
+
+| What | After these steps |
+|---|---|
+| The program | replaced |
+| The ledger and its history | kept |
+| Files in `.cotx\departments`, `.cotx\praxis` and `.cotx\skills` that came with Cortex | replaced, your edits to them included |
+| Your own departments, praxis files and skills there | kept |
+| Rooms, rules and flows that are new in the departments | added |
+| Rooms, rules and flows already in the ledger, also if the department text changed | not changed |
+| Keys that the new departments no longer have | stay |
+| Skills already in `.claude\skills` | not updated |
+| `CLAUDE.md` and existing `settings.json` files | not changed |
+
+To take a new version of a skill, delete its folder under `.claude\skills` and run `init` for its department:
+
+```powershell
+Remove-Item -Recurse -Force "$Cortex\.claude\skills\eng-verify"
+cotx init software-house
+```
+
+To take a new rule or flow text, copy it from the department's file and use `cotx set`: see [make-it-yours.md](make-it-yours.md).
+
+## Back up and restore
+
+The start hook copies the ledger to `.cotx\backup\ledger-<date>.db` once a day and keeps the last 14. These are on the same disk. For your own copy, close the chats and copy `.cotx\ledger.db` elsewhere.
+
+To restore, close the chats. Set the present ledger aside, then copy a backup into its place:
+
+```powershell
+Move-Item "$Cortex\.cotx\ledger.db" "$Cortex\.cotx\ledger.db.before-restore"
+Get-ChildItem "$Cortex\.cotx\backup"
+$Backup = (Get-ChildItem "$Cortex\.cotx\backup\ledger-*.db" | Sort-Object Name | Select-Object -Last 1).FullName
+Copy-Item $Backup "$Cortex\.cotx\ledger.db"
+```
+
+The third line picks the newest backup; name another file if you want an older one. Everything written after that backup is not in the restored ledger. If a file `ledger.db-journal` is there, move it away together with `ledger.db`.
+
+## Move to another machine or folder
+
+1. Close the chats. Copy the whole home to the new place. A `cotx.exe` built for Windows runs on Windows only.
+2. The `settings.json` files hold the old full path of `cotx.exe`. Set `$Cortex` to the new home and list the ones that call `cotx`:
+
+```powershell
+$Old = Get-ChildItem "$Cortex\projects" -Recurse -Force -Filter settings.json | Where-Object { $_.Directory.Name -eq ".claude" -and (Select-String -Path $_.FullName -Pattern "cotx" -Quiet) }
+$Old.FullName
+```
+
+3. If `init` wrote them and you changed nothing, remove them. In a file that holds your own settings or your own list of denied files, correct the path by hand instead.
+
+```powershell
+$Old | Remove-Item
+```
+
+4. Set the PATH as above, then run `init` with everything you installed. It writes the missing files with the new path.
+
+```powershell
+cotx init software-house
+```
+
+## Remove
+
+Copy `.cotx\ledger.db` and `.cotx\backup` first if you want the history. List the hook files with the first command of step 2 above. Delete those that `init` wrote; from a file that is yours, take out the two entries. Then, if `.claude\skills` and `CLAUDE.md` at the top of the home hold nothing of your own:
+
+```powershell
+Remove-Item -Recurse -Force "$Cortex\.cotx", "$Cortex\.claude\skills"
+Remove-Item "$Cortex\CLAUDE.md"
+```
+
+Your work under `projects` stays. Take the folder off your Path. The `web-hairline` skill can install `playwright-core` outside the home; delete that too if you used it.

@@ -1,0 +1,42 @@
+# Known issues
+
+## Secrets
+
+- Masking is a list of shapes, not a guarantee. A value of no known shape with no label before it is written as it is.
+- An all-letter value under 20 characters after `token`, `secret`, `api key` or `Bearer` is not masked.
+- Masking applies to what `cotx` writes. It does not stop a room from reading a file or printing it.
+- Rooms opening secret files: reduced, not solved. In a trial, a software room printed a whole repository file by file, including a file that held a password, into its own chat. `init` now writes deny rules for the usual secret file names into each room folder ([what they stop and do not stop](docs/install.md#secret-files-a-room-may-not-read)). Not yet tried with a live chat. A program the room runs and a file with another name get through. Keep secrets out of the repositories rooms work in.
+- Every prompt you type in a room folder is stored in the ledger and in its backups. A row is not removed by any command.
+
+## Orders
+
+- A second order that differs from an earlier one only in a masked value counts as repeated, as long as nobody has taken a step on the earlier one. The earlier number is returned.
+- A closed or cancelled order cannot be reopened. Issue a new one.
+
+## Rules and rooms
+
+- There is no command to retire or delete a key. `set` can only put a newer text over it.
+- `set` is not restricted: any existing room can change any rule, flow or room.
+- A room is whatever `--as` says. Only a chat where the start hook has run is held to its own room; a terminal can name any room.
+- A room added with `set` gets no folder and no hooks.
+- `cotx` opens and wakes no chat. The rules ask a room to send the ticket number to the other room's chat, which needs an app with a tool for that, chats in the same permission mode (else your yes in the receiving chat) and a first chat of each room opened by you. Not yet tried with this set of departments.
+- Changed department files do not update keys that are already in the ledger.
+
+## Limits
+
+- The body of `set` goes on the command line, so it is limited by Windows to about 32,000 characters for the whole command.
+- The room card printed at chat start is cut at 9,900 characters.
+- `cotx --help` and `cotx --version` are refused. Use `cotx help`.
+
+## Files
+
+- Creating the ledger needs a file system with hard links.
+- A crash in the hook can leave a `.tmp` file in `.cotx\waiting`.
+- If `init` is interrupted while it copies a skill, the half-copied folder stays, and a later `init` skips it. Delete that folder under `.claude\skills` and run `init` again for its department.
+- Backups are made at chat start, one a day, the last 14 kept, on the same disk as the ledger.
+- History is protected against normal use only. Whoever owns the machine can remove the triggers and edit the file.
+
+## Platforms
+
+- The tests have only been run on Windows.
+- The project room, and each praxis (`accounting-office`, `software-house`, `web-studio`) as a whole set, have not been tried in live chats.

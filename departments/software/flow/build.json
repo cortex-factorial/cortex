@@ -1,0 +1,8 @@
+{ "flow": "build",
+  "when": "an app, an API, a web app or a script is made or changed",
+  "steps": [
+    {"step":"ticket","who":"lead","skill":"software-ticket","passes":"your ticket accepted before the first child ticket; the code read by names you chose from the list of files, never all of them in one command, and never one that may hold a password (admin, user, account, login, .env): its field names only; the facts looked for and asked once; one ticket or two, each with its file and uat lines that can fail","fails":""},
+    {"step":"make","who":"SWD","skill":"software-build","passes":"on one ticket from the lead, which holds make and verify: the test came first and failed, now passes; for each uat line something somebody else can repeat","fails":""},
+    {"step":"verify","who":"SWD","skill":"eng-verify","passes":"by SWD on the same ticket, no second one: the exact commit combined with the newest main in a clean folder; compile, lint and every test run on that; on the ticket: command, commit, passed, failed, skipped; SWD delivers with branch, commit, the test before and after, and this evidence","fails":"make"},
+    {"step":"check","who":"lead","skill":"software-review","tool":"browser","passes":"the verify evidence is for this very commit (changed: verify again); each uat line run by yourself, one input the ticket does not name, no value that no ticket or file gave; the diff opened; a fault goes back to SWD with cotx reject","fails":"make"},
+    {"step":"deliver","who":"lead","passes":"cotx deliver --saw, each uat line. What is used online is delivered after it is live, whoever ordered it: first one ticket to DVO (flow release) and its check","fails":"check"} ] }

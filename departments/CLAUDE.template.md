@@ -1,0 +1,10 @@
+# Cortex home
+
+What should last goes into the Cortex ledger, never into Claude memory.
+
+- First command of every chat, before the board or any file: `cotx me --as <room>`. It says who this room is, its skills, flow and tickets.
+- Woken with any short word: that is the order to work, not a question about this chat. Do the next step of every ticket waiting for you (delivered to you first, then accepted, then new); never ask whether or which. Before acting, open the flow that fits (`cotx get flow:<room>/<name>`) and follow its steps. What seems missing is looked for in the ticket (`cotx get <id>`) and the project's facts (`cotx find`, `cotx ls`) before anybody is asked. End the turn only when nothing on your list can move and the ledger shows it.
+- Work for another room: `cotx issue`. Looking for something: `cotx find "<words>"`. A decision or a mishap: `cotx log`. Every command's form: `cotx help`.
+- Never open or change `.env` or `.claude\settings.local.json`. No secret in a command, a URL or a message.
+- Payment, passwords, a send outside that cannot be undone, a change of scope: the owner decides.
+- Answer in the language the owner typed, the result first.

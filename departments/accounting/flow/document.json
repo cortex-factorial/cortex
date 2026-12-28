@@ -1,0 +1,9 @@
+{ "flow": "document",
+  "when": "a receipt, invoice or slip comes in. ACK issues the ticket to ACL, because only the issuer may check: ACK checks what ACL enters",
+  "steps": [
+    {"step":"issue","who":"ACK","passes":"the file is in projects/accounting/vault; cotx issue --as ACK --to ACL names the file path, not its numbers; the uat says what must match","fails":""},
+    {"step":"read","who":"ACL","skill":"read-document","passes":"cotx accept; the document read (long: skill read-document); every money figure seen on the page itself","fails":""},
+    {"step":"duplicate","who":"ACL","passes":"the books and cotx find show no line with the same seller, number, date and amount; one found: deliver saying which, and prepare no line","fails":""},
+    {"step":"prepare","who":"ACL","passes":"one draft line in projects/accounting/work: date, document number, seller or buyer, amount before tax, tax, withheld tax, total, account, file path; nothing in the books yet; cotx deliver with the draft's path","fails":""},
+    {"step":"compare","who":"ACK","passes":"ACK opens the document itself and compares every number and name, and works the sum twice; all right: cotx check; else cotx reject naming the field, what the draft says and what the document says","fails":"prepare"},
+    {"step":"enter","who":"ACL","passes":"after ACK sends the number of the checked ticket: the draft line added to the books unchanged, with the ticket number","fails":""} ] }
