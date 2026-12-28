@@ -289,7 +289,7 @@ Prints the forms. `cotx` with no argument does the same.
 
 ```
 > cotx help
-cotx 0.1.0
+cotx 1.0.0
 cotx init [<name> ...]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
 cotx accept <id> --as <room> [--saw S]
