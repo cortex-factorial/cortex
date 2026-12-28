@@ -116,7 +116,7 @@ The list stops Claude Code's file tools and the shell commands it recognises, su
 
 ## A praxis of your own
 
-A praxis is a whole practice, ready to work: its rooms, rules, flows and skills. The word is Greek for doing; in the brain it is the learned skill that takes several regions at once. A file `<home>\.cotx\praxis\<name>.json` names the departments that come together. With the `kitchen` department above, make `praxis\home-kitchen.json`:
+A praxis is a mini harness for one line of work: its roles, flows, rules and skills. The name is Greek for doing. A file `<home>\.cotx\praxis\<name>.json` names the departments that come together. With the `kitchen` department above, make `praxis\home-kitchen.json`:
 
 ```json
 { "suits": "meals for a household, planned over weeks",

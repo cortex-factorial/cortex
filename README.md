@@ -67,7 +67,7 @@ The room that does the work cannot pass it. Only the room that asked can check o
 <img src="art/banner-pick.png" width="100%" alt="Pick your praxis">
 <img src="art/scene-wing.svg" width="100%" alt="A whole wing of the cave behind one archway: several connected lamp-lit chambers with workers in each, and a glowing path leading back to the core.">
 
-A **praxis** is a whole practice, ready to work: its roles, flows, rules and skills. The word is Greek for doing; in the brain it is the learned skill that takes several regions at once.
+A **praxis** is a mini harness for one line of work: the roles, flows, rules and skills that turn a few chats into a working team. Cortex is the harness; the praxis is the part you swap. The name is Greek for doing.
 
 Every praxis is made of four parts. This is what they look like in the accounting department:
 

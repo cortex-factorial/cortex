@@ -1,6 +1,6 @@
 # Departments
 
-A praxis is a whole practice, ready to work: its rooms, rules, flows and skills. The word is Greek for doing; in the brain it is the learned skill that takes several regions at once. The shipped ones, each installed with `cotx init <name>`:
+A praxis is a mini harness for one line of work: its roles, flows, rules and skills. The name is Greek for doing. The shipped ones, each installed with `cotx init <name>`:
 
 | Praxis | Departments |
 |---|---|

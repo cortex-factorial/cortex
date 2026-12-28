@@ -40,7 +40,7 @@ To keep it, add the full path of `.cotx` to the Path variable in "Edit environme
 
 ## Create the home
 
-A praxis is a whole practice, ready to work: its rooms, rules, flows and skills. The word is Greek for doing; in the brain it is the learned skill that takes several regions at once. It is made of departments; a department is rooms, rules, flows and skills.
+A praxis is a mini harness for one line of work: its roles, flows, rules and skills. The name is Greek for doing. It is made of departments; a department is rooms, rules, flows and skills.
 
 ```powershell
 cotx init
