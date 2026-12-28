@@ -10,7 +10,7 @@ Common to all commands: `--as` is the room that acts. In a chat where the start 
 cotx init [<name> ...]
 ```
 
-A praxis (*prâxis*) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing. A name is a praxis or a single department. Without names it lists both. With names it creates or extends the home. See [install.md](install.md).
+A praxis (*prâxis*) is a mini harness for one kind of workplace: its roles, flows, rules and skills. It is named after the Greek word for doing. A name is a praxis or a single department. Without names it lists both. With names it creates or extends the home. See [install.md](install.md).
 
 ```
 > cotx init

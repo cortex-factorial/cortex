@@ -18,10 +18,16 @@ We ran our own work on this before we packed it for you: software, accounting, w
 <img src="art/banner-dig.png" width="100%" alt="Dig your first chamber">
 <img src="art/scene-dig.svg" width="100%" alt="A worker breaks through the rock with a pickaxe while another hangs the first lamp in a new chamber.">
 
-Windows PowerShell, from the repository folder. You need Git, Rust, a C compiler and Claude Code.
+On Windows, with Claude Code installed:
+
+1. Get the zip from the [Releases page](https://github.com/cortex-factorial/cortex/releases) and unzip it.
+2. Double-click `install.cmd` and pick your team: software house, accounting office, web studio, or only the departments you tick (FDE mode, for setting up a client).
+3. Open the folder it names as a chat in Claude Code.
+
+The program is not signed, so Windows may ask before it runs. From a clone, `install.cmd` builds the program first; for that you need Rust and a C compiler.
 
 <details>
-<summary>What you run</summary>
+<summary>By hand, in PowerShell</summary>
 
 ```powershell
 cargo build --release --target-dir target
@@ -33,7 +39,7 @@ cotx init accounting-office
 
 </details>
 
-More on PATH, hooks and upgrades: [install guide](docs/install.md). Then open a chat in one of the folders it prints: [your first day](docs/first-day.md).
+More on PATH, hooks and upgrades: [install guide](docs/install.md). What to say first: [your first day](docs/first-day.md).
 
 <img src="art/banner-send.png" width="100%" alt="Send a ticket into the dark">
 <img src="art/ticket-road.svg" width="100%" alt="Animation: a ticket travels from you to a room, through the check gate, into the core. Every step is kept with who and when.">
@@ -67,7 +73,7 @@ The room that does the work cannot pass it. Only the room that asked can check o
 <img src="art/banner-pick.png" width="100%" alt="Pick your praxis">
 <img src="art/scene-wing.svg" width="100%" alt="A whole wing of the cave behind one archway: several connected lamp-lit chambers with workers in each, and a glowing path leading back to the core.">
 
-A **praxis** (*prâxis*) is a mini harness for one line of work: the roles, flows, rules and skills that turn a few chats into a working team. Cortex is the harness; the praxis is the part you swap. It is named after the Greek word for doing, which neurology also uses for the brain's skill of carrying out a learned action.
+A **praxis** (*prâxis*) is a mini harness for one kind of workplace: the roles, flows, rules and skills that turn a few chats into a working team. Cortex is the harness; the praxis is the part you swap. It is named after the Greek word for doing, which neurology also uses for the brain's skill of carrying out a learned action.
 
 Every praxis is made of four parts. This is what they look like in the accounting department:
 

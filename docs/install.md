@@ -4,12 +4,26 @@ Checked on Windows 11 with Windows PowerShell 5.1. Mac and Linux are not tested.
 
 ## You need
 
+For the zip from the Releases page, only Claude Code and what the skills use. To build it yourself:
+
 - Git and a recent Rust toolchain (checked with 1.101).
 - A C compiler, for the bundled SQLite. On Windows: the MSVC build tools.
 - Claude Code.
 - Whatever your departments' skills use: see [departments.md](departments.md).
 
-## Install
+## The short way (Windows)
+
+Unzip the whole folder first, then double-click `install.cmd`. A window opens: pick your team, check the folder (it suggests `cortex` in your user folder) and press Install. Untick the box if it should not add Cortex to your Path.
+
+Setting up somebody else's office, as a forward deployed engineer does? Choose "Pick your own" (FDE mode) and tick only the departments that client needs. The assistant and the orchestrator always come along. By hand it is `cotx init service web`.
+
+With the zip from the Releases page nothing is built; from a clone of the repository it builds the program first, and needs the tools above. Run it again to update or to add another praxis.
+
+Windows may warn about an unknown publisher: the program is not signed.
+
+For another folder, set `CORTEX_HOME` before you start it.
+
+## Install by hand
 
 In the repository folder:
 
@@ -40,7 +54,7 @@ To keep it, add the full path of `.cotx` to the Path variable in "Edit environme
 
 ## Create the home
 
-A praxis (*prâxis*) is a mini harness for one line of work: its roles, flows, rules and skills. It is named after the Greek word for doing. It is made of departments; a department is rooms, rules, flows and skills.
+A praxis (*prâxis*) is a mini harness for one kind of workplace: its roles, flows, rules and skills. It is named after the Greek word for doing. It is made of departments; a department is rooms, rules, flows and skills.
 
 ```powershell
 cotx init
