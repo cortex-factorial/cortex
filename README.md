@@ -8,6 +8,13 @@ It is a work tool, not a game. The cave is just how we picture it.
 
 [How it works](docs/how-it-works.md) · [Install](docs/install.md) · [First day](docs/first-day.md) · [Departments](docs/departments.md) · [Make it yours](docs/make-it-yours.md) · [Commands](docs/commands.md) · [FAQ](docs/faq.md)
 
+<img src="art/banner-used.png" width="100%" alt="We dug here first">
+<img src="art/skyline.svg" width="100%" alt="Bar chart of tickets ordered per day from 3 October to 19 December 2026, 347 on the busiest day. 5,408 tickets ordered, 4,710 checked and closed, 530 times sent back, 2,016 decisions kept.">
+
+We ran our own work on this before we packed it for you: software, accounting, websites and marketing. In eleven weeks, 1,876 orders from me became 5,408 tickets. 4,710 were checked and closed. Work was sent back 530 times.
+
+<sub>Counted from our own ledger, 3 October to 19 December 2026. That ledger is the older in-house system Cortex 1.00 was rebuilt from. The numbers show how much we used it, not that it beats another tool.</sub>
+
 <img src="art/banner-dig.png" width="100%" alt="Dig your first chamber">
 <img src="art/scene-dig.svg" width="100%" alt="A worker breaks through the rock with a pickaxe while another hangs the first lamp in a new chamber.">
 
