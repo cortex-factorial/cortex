@@ -3,7 +3,7 @@ use std::fs;
 use std::io::{Error as Io, ErrorKind};
 use std::path::Path;
 
-use rusqlite::{Connection, TransactionBehavior, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use crate::skill::card;
 use crate::{Entry, Error, Kind, Result, TITLE_LIMIT, create, open, put, refuse, sql};
@@ -261,7 +261,7 @@ fn gap(memory: &Connection, path: &Path) -> Result<Option<String>> {
     Ok((!missing.is_empty()).then(|| format!("missing {}", missing.join(" and "))))
 }
 
-pub(crate) fn gaps(ledger: &Connection) -> Result<Vec<(String, String)>> {
+fn gaps(ledger: &Connection) -> Result<Vec<(String, String)>> {
     let file = ledger.path().unwrap_or_default().to_string();
     let Some(home) = Path::new(&file).parent().and_then(Path::parent) else {
         return Ok(Vec::new());
@@ -283,7 +283,41 @@ pub(crate) fn gaps(ledger: &Connection) -> Result<Vec<(String, String)>> {
     Ok(found)
 }
 
-pub fn hooks(file: &Path, restore: bool) -> Result<String> {
+const LEFT: &str = "hooks:left";
+
+fn left(ledger: &Connection) -> Result<String> {
+    Ok(ledger
+        .query_row(sql::NEWEST_OF_KEY, [LEFT], |row| row.get(6))
+        .optional()?
+        .unwrap_or_default())
+}
+
+fn keep_left(ledger: &Connection, title: &str, body: &str) -> Result<()> {
+    if left(ledger)? != body {
+        put(
+            ledger,
+            &Entry {
+                room: "cotx",
+                kind: Kind::Setting { key: LEFT },
+                path: "home/hooks",
+                title,
+                body,
+            },
+        )?;
+    }
+    Ok(())
+}
+
+pub(crate) fn new_gaps(ledger: &Connection) -> Result<Vec<String>> {
+    let known = left(ledger)?;
+    Ok(gaps(ledger)?
+        .into_iter()
+        .filter(|(folder, why)| !known.lines().any(|line| line == format!("{folder}: {why}")))
+        .map(|(folder, _)| folder)
+        .collect())
+}
+
+pub fn hooks(file: &Path, restore: bool, leave: bool) -> Result<String> {
     let lost = |cause: Io| Error::Refused(format!("hooks stopped: {cause}"));
     let file = std::path::absolute(file).map_err(lost)?;
     let ledger = open(&file)?;
@@ -297,9 +331,19 @@ pub fn hooks(file: &Path, restore: bool) -> Result<String> {
             .iter()
             .map(|(folder, why)| format!("{folder}: {why}"))
             .collect();
-        lines.push("put them back, other hooks stay: cotx hooks --restore".into());
+        let now = lines.join("\n");
+        if leave {
+            keep_left(&ledger, "The owner leaves these hooks as they are", &now)?;
+            lines.push("left as they are; the card is quiet until something else changes".into());
+        } else if left(&ledger)? == now {
+            lines.push("the owner chose to leave these; do not ask again".into());
+        } else {
+            lines.push("put them back, other hooks stay: cotx hooks --restore".into());
+            lines.push("the owner says no: cotx hooks --leave".into());
+        }
         return Ok(lines.join("\n"));
     }
+    keep_left(&ledger, "Hooks were put back", "")?;
     let (ours, deny) = wanted_settings(&file)?;
     let memory = Connection::open_in_memory()?;
     let mut lines = Vec::new();

@@ -68,15 +68,16 @@ hooks not taken over: C:\Users\you\Downloads\some-skills\hooks
 ## hooks
 
 ```
-cotx hooks [--restore]
+cotx hooks [--restore|--leave]
 ```
 
-Names the rooms whose `settings.json` lacks the two hooks of Cortex. With `--restore` it puts them back beside the hooks and settings that are there, and keeps the old file as `settings.before-cotx.json`.
+Names the rooms whose `settings.json` lacks the two hooks of Cortex. With `--restore` it puts them back beside the hooks and settings that are there, and keeps the old file as `settings.before-cotx.json`. `--leave` keeps the owner's no in the ledger: the card stays quiet until another room or another hook is missing.
 
 ```
 > cotx hooks
 projects/software: missing SessionStart and UserPromptSubmit
 put them back, other hooks stay: cotx hooks --restore
+the owner says no: cotx hooks --leave
 ```
 
 ## issue
@@ -327,7 +328,7 @@ Prints the forms. `cotx` with no argument does the same.
 cotx 1.0.0
 cotx init [<name> ...]
 cotx skills <folder> [--name <set>]
-cotx hooks [--restore]
+cotx hooks [--restore|--leave]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
 cotx accept <id> --as <room> [--saw S]
 cotx deliver|check|reject|cancel <id> --as <room> --saw S

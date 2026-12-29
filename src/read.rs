@@ -265,9 +265,8 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
         turns.extend(asked_elsewhere(ledger, room)?);
     }
     if assistant {
-        let gaps = crate::install::gaps(ledger)?;
-        if !gaps.is_empty() {
-            let rooms: Vec<&str> = gaps.iter().map(|(folder, _)| folder.as_str()).collect();
+        let rooms = crate::install::new_gaps(ledger)?;
+        if !rooms.is_empty() {
             let _ = write!(
                 out,
                 "\nhooks of Cortex are not in place in {}: rule:{room}/hooks",
@@ -313,7 +312,8 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
             let whole = kind == "rule" && key.starts_with(&mine) && !body.is_empty() && !for_lead;
             let words = match kind {
                 _ if whole => body.replace(char::is_control, " "),
-                "skill" => short(title, SKILL_LIMIT),
+                "skill" if key.contains('/') => short(title, SKILL_LIMIT),
+                "skill" => title.replace(char::is_control, " "),
                 _ => one_line(title),
             };
             let _ = write!(out, "\n{key}  {words}");

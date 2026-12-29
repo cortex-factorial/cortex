@@ -72,7 +72,7 @@ The first line lists each praxis with its departments, then the departments. The
 
 ## The two hooks
 
-`init` writes `.claude\settings.json` into each room folder: the two hooks and the list of secret files below. If a different one is there already, also one you have edited, `init` leaves it and prints `is there; add the two hooks by hand`. It prints that on later runs too, also after you have added them. Such a file gets no list from `init`. Add the two entries with the full path of your `cotx.exe`, backslashes doubled:
+`init` writes `.claude\settings.json` into each room folder: the two hooks and the list of secret files below. If a different one is there already, also one you have edited, `init` leaves it and prints `is there; left as it is: cotx hooks`. Such a file gets no list from `init`. `cotx hooks --restore` adds our two hooks and leaves the others. By hand, add the two entries with the full path of your `cotx.exe`, backslashes doubled:
 
 ```json
 {
@@ -88,6 +88,16 @@ The first line lists each praxis with its departments, then the departments. The
 ```
 
 If the file already has `SessionStart` or `UserPromptSubmit`, add the inner `{ "hooks": [...] }` entry to that list. What the hooks do: [how-it-works.md](how-it-works.md#the-two-hooks).
+
+## If other plugins are there already
+
+Superpowers, Beads or anything else you installed in Claude Code before:
+
+- `init` and `install.cmd` write only inside the Cortex home you pick, and add its `.cotx` folder to your Path if you leave that box ticked. They do not open or change the `.claude` folder in your user folder, other projects, or a plugin.
+- So a plugin installed for your whole account keeps working in the rooms too: its hooks run and its skills are listed in every chat, next to the card. If you do not want it there, turn it off for the Cortex home in Claude Code.
+- To have its skills as an index instead, see [Add skills from anywhere](make-it-yours.md#add-skills-from-anywhere).
+- Two lists of work confuse a room. If another tool keeps tasks too, let the rooms use only the tickets of Cortex.
+- If you pick a folder that already has a `CLAUDE.md`, or room folders with a `settings.json`, those files are left as they are and `init` says so. Add the lines of `.cotx\praxis\departments\CLAUDE.template.md` to that `CLAUDE.md`, and run `cotx hooks`.
 
 ## Secret files a room may not read
 

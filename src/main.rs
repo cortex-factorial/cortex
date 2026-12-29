@@ -12,7 +12,7 @@ const HELP: &str = concat!(
     r#"
 cotx init [<name> ...]
 cotx skills <folder> [--name <set>]
-cotx hooks [--restore]
+cotx hooks [--restore|--leave]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
 cotx accept <id> --as <room> [--saw S]
 cotx deliver|check|reject|cancel <id> --as <room> --saw S
@@ -77,7 +77,7 @@ fn shape(name: &str) -> Option<Shape> {
         "help" => (&[], &[], 0, 0),
         "init" => (&[], &[], 0, usize::MAX),
         "skills" => (&["--name"], &[], 1, 1),
-        "hooks" => (&[], &["--restore"], 0, 0),
+        "hooks" => (&[], &["--restore", "--leave"], 0, 0),
         _ if Move::named(name).is_some() => (&["--as", "--saw"], &[], 1, 1),
         _ => return None,
     };
@@ -138,7 +138,8 @@ fn run(raw: Vec<OsString>) -> Result<String> {
         return cotx::init(&file, &line.plain);
     }
     if line.name == "hooks" {
-        return cotx::hooks(&file, line.options.contains_key("--restore"));
+        let has = |name: &str| line.options.contains_key(name);
+        return cotx::hooks(&file, has("--restore"), has("--leave"));
     }
     if line.name == "skills" {
         return cotx::skills(&file, line.first(), line.option("--name"));

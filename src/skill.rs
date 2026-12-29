@@ -112,7 +112,9 @@ pub fn skills(file: &Path, folder: &str, name: &str) -> Result<String> {
     let place = format!("home/skill/{pack}");
     let search = format!("cotx find \"<word>\" --in {place}");
     let head = Card {
-        title: format!("{total} more: {search}"),
+        title: format!(
+            "{total} more skills. Before a step, search its subject once (a language, a tool, a kind of work): {search}"
+        ),
         body: format!("groups: cotx ls {place}\nfind one: {search}"),
     };
     keep(&transaction, &format!("skill:{pack}"), &place, &head)?;

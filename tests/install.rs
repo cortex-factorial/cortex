@@ -859,6 +859,18 @@ fn hooks_written_over_are_named_on_the_card_and_put_back_beside_the_others() {
         "{named}"
     );
     assert_eq!(home.read(place), other);
+    assert!(home.ok(&["hooks", "--leave"]).contains("quiet"));
+    assert!(!home.ok(&["me", "--as", "MAG"]).contains("not in place in"));
+    assert!(home.ok(&["hooks"]).contains("do not ask again"));
+    fs::remove_file(
+        home.home
+            .join("projects/software/tester/.claude/settings.json"),
+    )
+    .unwrap();
+    assert!(
+        home.ok(&["me", "--as", "MAG"])
+            .contains("not in place in projects/software/tester: rule:MAG/hooks")
+    );
     let back = home.ok(&["hooks", "--restore"]);
     assert!(
         back.contains("projects/orc: settings.json is not valid JSON"),
@@ -887,7 +899,7 @@ fn hooks_written_over_are_named_on_the_card_and_put_back_beside_the_others() {
     );
     let left = home.ok(&["hooks"]);
     assert!(
-        left.starts_with("projects/orc: ") && left.lines().count() == 2,
+        left.starts_with("projects/orc: ") && left.lines().count() == 3,
         "{left}"
     );
 }
