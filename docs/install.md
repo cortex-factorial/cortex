@@ -68,7 +68,7 @@ cotx me --as MAG
 
 The first line lists each praxis with its departments, then the departments. The second installs what you name, a praxis or single departments, with `core`, `myelin` and `orc`. The third shows that the ledger answers.
 
-`init` creates the ledger, a folder for each room, the skills under `.claude\skills` and a `CLAUDE.md` at the top of the home. A `CLAUDE.md` that is already there is left as it is; add the lines of `praxis\departments\CLAUDE.template.md` to it yourself. You can run `init` again with more names.
+`init` creates the ledger, a folder for each room, an index of the skills and a `CLAUDE.md` at the top of the home. A `CLAUDE.md` that is already there is left as it is; add the lines of `praxis\departments\CLAUDE.template.md` to it yourself. You can run `init` again with more names.
 
 ## The two hooks
 
@@ -133,15 +133,8 @@ In the last line name everything you installed.
 | Rooms, rules and flows that are new in the departments | added |
 | Rooms, rules and flows already in the ledger, also if the department text changed | not changed |
 | Keys that the new departments no longer have | stay |
-| Skills already in `.claude\skills` | not updated |
+| The index line of a skill whose description changed | not changed; the skill file itself is new |
 | `CLAUDE.md` and existing `settings.json` files | not changed |
-
-To take a new version of a skill, delete its folder under `.claude\skills` and run `init` for its department:
-
-```powershell
-Remove-Item -Recurse -Force "$Cortex\.claude\skills\eng-verify"
-cotx init software-house
-```
 
 To take a new rule or flow text, copy it from the department's file and use `cotx set`: see [make-it-yours.md](make-it-yours.md).
 
@@ -184,10 +177,10 @@ cotx init software-house
 
 ## Remove
 
-Copy `.cotx\ledger.db` and `.cotx\backup` first if you want the history. List the hook files with the first command of step 2 above. Delete those that `init` wrote; from a file that is yours, take out the two entries. Then, if `.claude\skills` and `CLAUDE.md` at the top of the home hold nothing of your own:
+Copy `.cotx\ledger.db` and `.cotx\backup` first if you want the history. List the hook files with the first command of step 2 above. Delete those that `init` wrote; from a file that is yours, take out the two entries. Then, if `.cotx\skills` and `CLAUDE.md` at the top of the home hold nothing of your own:
 
 ```powershell
-Remove-Item -Recurse -Force "$Cortex\.cotx", "$Cortex\.claude\skills"
+Remove-Item -Recurse -Force "$Cortex\.cotx"
 Remove-Item "$Cortex\CLAUDE.md"
 ```
 

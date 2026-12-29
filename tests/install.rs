@@ -317,7 +317,7 @@ fn fde_brings_only_the_assistant_and_orc_with_the_guide_for_a_client() {
     for file in ["SKILL", "build", "tools", "measure", "install"] {
         assert!(
             home.home
-                .join(format!(".claude/skills/fde-harness/{file}.md"))
+                .join(format!(".cotx/skills/fde-harness/{file}.md"))
                 .is_file(),
             "{file}"
         );
@@ -386,17 +386,11 @@ fn software_alone_brings_core_orc_rooms_settings_and_skills() {
         home.read("CLAUDE.md"),
         home.read(".cotx/praxis/departments/CLAUDE.template.md")
     );
-    assert!(
-        home.home
-            .join(".claude/skills/software-build/SKILL.md")
-            .is_file()
-    );
-    assert_eq!(
-        home.read(".claude/skills/orc-order/SKILL.md"),
-        home.read(".cotx/skills/orc-order/SKILL.md")
-    );
-    for skill in ["devops-place-key", "read-document"] {
-        let file = format!(".claude/skills/{skill}/SKILL.md");
+    assert!(!home.home.join(".claude").exists());
+    for skill in ["software-build", "devops-place-key", "read-document"] {
+        let page = home.ok(&["get", &format!("skill:SWD/{skill}")]);
+        let file = format!(".cotx/skills/{skill}/SKILL.md");
+        assert!(page.contains(&format!("open: {file}")), "{page}");
         assert!(home.home.join(file).is_file(), "{skill}");
     }
     assert!(
@@ -462,7 +456,7 @@ fn a_later_run_adds_what_is_missing_and_changes_nothing_there() {
     let before = home.all();
     let out = home.ok(&["init", "software", "web"]);
     for line in out.lines().take(4) {
-        assert!(line.ends_with(": added 0 rows and 0 skills"), "{out}");
+        assert!(line.contains(": added 0 rows, "), "{out}");
     }
     assert!(!out.contains("settings.json is there"), "{out}");
     assert_eq!(home.all(), before);
@@ -533,7 +527,7 @@ fn files_that_are_there_stay_byte_for_byte() {
     assert!(out.contains("CLAUDE.md is there"), "{out}");
     let told: Vec<&str> = out
         .lines()
-        .filter(|line| line.ends_with("is there; add the two hooks by hand, see README"))
+        .filter(|line| line.ends_with("is there; left as it is: cotx hooks"))
         .collect();
     assert_eq!(told.len(), 2, "{out}");
     assert!(
@@ -685,6 +679,10 @@ fn a_card_shows_the_rules_of_its_room_in_full_and_fits_the_start_hook() {
         "accounting",
         "project",
     ]);
+    let set = home.top.join("more/one/SKILL.md");
+    write(&set, "---\ndescription: One\n---\n");
+    let set = home.top.join("more").display().to_string();
+    home.ok(&["skills", &set, "--name", "more"]);
     let keys = home.keys();
     for room in keys.iter().filter_map(|key| key.strip_prefix("room:")) {
         let card = home.ok(&["me", "--as", room]);
@@ -695,9 +693,201 @@ fn a_card_shows_the_rules_of_its_room_in_full_and_fits_the_start_hook() {
             let line = card
                 .lines()
                 .find(|line| line.starts_with(&format!("{key}  ")));
-            assert!(!line.unwrap().ends_with('…'), "{key}");
+            let page = home.ok(&["get", key]);
+            let for_lead = card.contains("\nkind: child room")
+                && page.lines().any(|line| line == "for: orchestrator");
+            assert!(for_lead || !line.unwrap().ends_with('…'), "{key}");
         }
     }
     let books = home.ok(&["me", "--as", "ACL"]);
     assert!(books.contains("projects/accounting/vault/entries.csv"));
+}
+
+fn write(path: &Path, text: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+#[test]
+fn the_card_shows_the_steps_of_a_flow_and_the_skills_of_the_room() {
+    let home = Home::new();
+    home.ok(&["init", "software"]);
+    let card = home.ok(&["me", "--as", "SWD"]);
+    assert!(
+        card.contains("> make SWD (software-build) > verify SWD (eng-verify) >"),
+        "{card}"
+    );
+    assert!(card.contains("\nskill:SWD/eng-verify  Use when"), "{card}");
+    assert!(
+        !card.contains("orc-order") && !card.contains("skill:SWD/devops"),
+        "{card}"
+    );
+    for room in ["SWL", "SWD", "SWT", "DVO", "MAG", "ORC"] {
+        assert!(home.ok(&["me", "--as", room]).chars().count() < 9_900);
+    }
+}
+
+#[test]
+fn a_set_of_skills_becomes_one_line_on_the_card_and_is_found_by_word() {
+    let home = Home::new();
+    home.ok(&["init", "software"]);
+    let set = home.top.join("Some Skills");
+    let page = |name: &str, about: &str| {
+        write(
+            &set.join("skills").join(name).join("SKILL.md"),
+            &format!("---\nname: x\ndescription: {about}\n---\nbody of {name}\n"),
+        );
+    };
+    page("kotlin-testing", "\"Tests: with Kotest\"");
+    page("kotlin-ktor", ">-\n  Servers\n  with Ktor");
+    page("seo", "Search pages");
+    page("bare/inner", "One inside a category");
+    write(&set.join("skills/seo/extra/more.md"), "more");
+    write(&set.join("hooks/hooks.json"), "{\"hooks\":{}}");
+    let folder = set.display().to_string();
+    let out = home.ok(&["skills", &folder, "--name", "some"]);
+    assert!(
+        out.starts_with("some: 4 new, 0 changed, 4 in the index"),
+        "{out}"
+    );
+    assert!(out.contains("hooks not taken over: "), "{out}");
+    assert!(!home.home.join(".cotx/skills/some/hooks").exists());
+    assert_eq!(home.read(".cotx/skills/some/seo/extra/more.md"), "more");
+    let card = home.ok(&["me", "--as", "SWD"]);
+    let lines = card.lines().filter(|line| line.contains("some"));
+    assert_eq!(
+        lines.filter(|line| line.starts_with("skill:some")).count(),
+        1
+    );
+    assert!(!card.contains("kotlin"), "{card}");
+    let found = home.ok(&["find", "kotest", "--in", "home/skill/some"]);
+    assert!(
+        found.contains("Tests: with Kotest")
+            && found.contains("open: .cotx/skills/some/kotlin-testing/SKILL.md"),
+        "{found}"
+    );
+    assert!(
+        home.ok(&["get", "skill:some/kotlin-ktor"])
+            .contains("Servers with Ktor")
+    );
+    let groups = home.ok(&["ls", "home/skill/some"]);
+    assert!(
+        groups.contains("kotlin/  2") && groups.contains("bare/  1"),
+        "{groups}"
+    );
+    let again = home.ok(&["skills", &folder, "--name", "some"]);
+    assert!(again.starts_with("some: 0 new, 0 changed, 4 in"), "{again}");
+    page("seo", "Search pages, newer");
+    let newer = home.ok(&["skills", &folder, "--name", "some"]);
+    assert!(newer.starts_with("some: 0 new, 1 changed, 4 in"), "{newer}");
+}
+
+#[test]
+fn skills_are_taken_from_a_claude_folder_a_plugin_market_or_one_skill() {
+    let home = Home::new();
+    home.ok(&["init", "web"]);
+    let skill = "---\ndescription: About it\n---\n";
+    for (number, place) in [
+        ".claude/skills/one/SKILL.md",
+        "plugins/tool/skills/one/SKILL.md",
+        "one/SKILL.md",
+        "SKILL.md",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let folder = home.top.join(format!("source{number}"));
+        write(&folder.join(place), skill);
+        let name = format!("set{number}");
+        let out = home.ok(&["skills", &folder.display().to_string(), "--name", &name]);
+        assert!(out.contains(": 1 new, 0 changed, 1 in"), "{place}: {out}");
+    }
+    let empty = home.top.join("empty");
+    fs::create_dir_all(&empty).unwrap();
+    for args in [
+        vec!["skills".to_string(), empty.display().to_string()],
+        vec![
+            "skills".into(),
+            home.top.join("source0").display().to_string(),
+            "--name".into(),
+            "MAG".into(),
+        ],
+        vec![
+            "skills".into(),
+            home.top.join("source0").display().to_string(),
+            "--name".into(),
+            "web-check".into(),
+        ],
+        vec![
+            "skills".into(),
+            home.home.join(".cotx").display().to_string(),
+            "--name".into(),
+            "own".into(),
+        ],
+    ] {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        assert!(!home.run(&args).status.success(), "{args:?}");
+    }
+}
+
+#[test]
+fn hooks_written_over_are_named_on_the_card_and_put_back_beside_the_others() {
+    let home = Home::new();
+    home.ok(&["init", "software"]);
+    assert_eq!(home.ok(&["hooks"]).trim(), "every room has its two hooks");
+    assert!(!home.ok(&["me", "--as", "MAG"]).contains("not in place in"));
+    let place = "projects/software/.claude/settings.json";
+    let other = r#"{"model":"x","hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"other"}]}]}}"#;
+    fs::write(home.home.join(place), other).unwrap();
+    fs::remove_file(home.home.join("projects/deploy/.claude/settings.json")).unwrap();
+    fs::write(
+        home.home.join("projects/orc/.claude/settings.json"),
+        "not json",
+    )
+    .unwrap();
+    let card = home.ok(&["me", "--as", "MAG"]);
+    assert!(
+        card.contains(
+            "not in place in projects/deploy, projects/orc, projects/software: rule:MAG/hooks"
+        ),
+        "{card}"
+    );
+    assert!(!home.ok(&["me", "--as", "SWL"]).contains("not in place"));
+    let named = home.ok(&["hooks"]);
+    assert!(
+        named.contains("projects/software: missing SessionStart and UserPromptSubmit"),
+        "{named}"
+    );
+    assert_eq!(home.read(place), other);
+    let back = home.ok(&["hooks", "--restore"]);
+    assert!(
+        back.contains("projects/orc: settings.json is not valid JSON"),
+        "{back}"
+    );
+    assert!(back.contains("deny lines are not in it"), "{back}");
+    assert_eq!(home.read("projects/orc/.claude/settings.json"), "not json");
+    assert_eq!(
+        home.read("projects/software/.claude/settings.before-cotx.json"),
+        other
+    );
+    let text = home.read(place);
+    for part in [
+        "\"other\"",
+        "\"model\": \"x\"",
+        "\"say\"",
+        "\"start\"",
+        ".cotx/skills/**",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    assert!(
+        home.home
+            .join("projects/deploy/.claude/settings.json")
+            .is_file()
+    );
+    let left = home.ok(&["hooks"]);
+    assert!(
+        left.starts_with("projects/orc: ") && left.lines().count() == 2,
+        "{left}"
+    );
 }

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
@@ -7,6 +8,7 @@ use crate::{Result, Row, State, Who, refuse, require_room, row, sql, state_after
 const BODY_LIMIT: usize = 1500;
 const HIT_LIMIT: usize = 700;
 const LINE_LIMIT: usize = 110;
+const SKILL_LIMIT: usize = 80;
 const LS_PAGE: usize = 12;
 const FIND_PAGE: usize = 8;
 const GOOD_HITS: usize = 50;
@@ -22,7 +24,11 @@ fn cut(text: &str, limit: usize) -> (String, usize) {
 }
 
 fn one_line(text: &str) -> String {
-    let (start, more) = cut(text, LINE_LIMIT);
+    short(text, LINE_LIMIT)
+}
+
+fn short(text: &str, limit: usize) -> String {
+    let (start, more) = cut(text, limit);
     let start = start.replace(char::is_control, " ");
     if more > 0 {
         format!("{start}…")
@@ -254,8 +260,20 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
         }
     };
     let mut turns = turns(ledger, room)?;
-    if own.body.lines().any(|line| line == "kind: assistant") {
+    let assistant = own.body.lines().any(|line| line == "kind: assistant");
+    if assistant {
         turns.extend(asked_elsewhere(ledger, room)?);
+    }
+    if assistant {
+        let gaps = crate::install::gaps(ledger)?;
+        if !gaps.is_empty() {
+            let rooms: Vec<&str> = gaps.iter().map(|(folder, _)| folder.as_str()).collect();
+            let _ = write!(
+                out,
+                "\nhooks of Cortex are not in place in {}: rule:{room}/hooks",
+                rooms.join(", ")
+            );
+        }
     }
     for line in turns.iter().take(ME_TICKETS) {
         let _ = write!(out, "\n{line}");
@@ -266,7 +284,9 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
         out.push_str("\nno ticket waits for you");
     }
     let mut keys = ledger.prepare(sql::KEYS_FOR_ROOM)?;
-    for kind in ["flow", "rule", "skill"] {
+    let known_as = alias(&own.body);
+    let (mut named, mut used) = (BTreeSet::new(), BTreeSet::new());
+    for kind in ["flow", "skill", "rule"] {
         let mine = format!("{kind}:{room}/");
         let values = params![
             format!("{kind}:"),
@@ -274,7 +294,7 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
             mine,
             mine.chars().count() as i64
         ];
-        let lines = keys
+        let mut lines = keys
             .query_map(values, |row| {
                 Ok((
                     row.get::<_, String>(0)?,
@@ -283,19 +303,77 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
                 ))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
+        lines.retain(|(key, ..)| {
+            let name = key.strip_prefix(&mine).unwrap_or_default();
+            kind != "skill" || !named.contains(name) || used.contains(name)
+        });
         for (key, title, body) in lines.iter().take(ME_KEYS) {
-            let whole = kind == "rule" && key.starts_with(&mine) && !body.is_empty();
-            let words = if whole {
-                body.replace(char::is_control, " ")
-            } else {
-                one_line(title)
+            let for_lead =
+                known_as == "worker" && body.lines().any(|line| line == "for: orchestrator");
+            let whole = kind == "rule" && key.starts_with(&mine) && !body.is_empty() && !for_lead;
+            let words = match kind {
+                _ if whole => body.replace(char::is_control, " "),
+                "skill" => short(title, SKILL_LIMIT),
+                _ => one_line(title),
             };
             let _ = write!(out, "\n{key}  {words}");
+            if kind != "flow" {
+                continue;
+            }
+            let steps = steps(body);
+            let part = |step: &Step| step.who == room || step.who == known_as;
+            for step in steps.iter().filter(|step| !step.skill.is_empty()) {
+                named.insert(step.skill.to_string());
+                if part(step) {
+                    used.insert(step.skill.to_string());
+                }
+            }
+            if steps.iter().any(part) {
+                let line: Vec<String> = steps
+                    .iter()
+                    .map(|step| match step.skill {
+                        "" => format!("{} {}", step.name, step.who),
+                        skill => format!("{} {} ({skill})", step.name, step.who),
+                    })
+                    .collect();
+                let _ = write!(out, "\n  {}", line.join(" > "));
+            }
         }
         let left = lines.len().saturating_sub(ME_KEYS);
         more(&mut out, left, &format!("{kind}s"));
     }
     Ok(out)
+}
+
+struct Step<'a> {
+    name: &'a str,
+    who: &'a str,
+    skill: &'a str,
+}
+
+fn steps(body: &str) -> Vec<Step<'_>> {
+    body.lines()
+        .filter_map(|line| {
+            let word = |name: &str| {
+                let (_, rest) = line.split_once(name)?;
+                Some(rest.split(" | ").next().unwrap_or(rest))
+            };
+            Some(Step {
+                name: line.split(" | ").next()?,
+                who: word(" | who: ")?,
+                skill: word(" | skill: ").unwrap_or(""),
+            })
+        })
+        .collect()
+}
+
+fn alias(card: &str) -> &'static str {
+    match card.lines().find_map(|line| line.strip_prefix("kind: ")) {
+        Some("[HQ]") => "lead",
+        Some("child room") => "worker",
+        Some("orchestrator") => "orchestrator",
+        _ => "",
+    }
 }
 
 fn asked_elsewhere(ledger: &Connection, room: &str) -> Result<Vec<String>> {

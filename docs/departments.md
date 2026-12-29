@@ -57,6 +57,8 @@ When: the owner orders work, or your ticket comes back.
 - `owner-words` (MAG): The owner's words go on the ticket unchanged.
 - `tell-owner` (MAG): On close, tell the owner what is done, where, and what is not, without inside terms.
 - `asked-elsewhere` (MAG): When another room asks the owner something, say so and name the chat to answer in.
+- `hooks` (MAG): When the hooks of Cortex were written over, or new skills bring hooks, explain them and offer to put ours back; only on the owner's yes.
+- `more-skills` (MAG): Skills from elsewhere go through ORC and `cotx skills`, not through an installer that writes into `.claude`.
 
 ## orc
 
@@ -92,7 +94,7 @@ When: a result fails a check, or your own delivery comes back.
 When: not shared, and a lead room does this kind of work, also when the ticket names another project, or the work needs several rooms.
 
 1. **plan** (orchestrator, skill `orc-checks`): one line each child, room: result; the checks of the parent are written and can fail today; cotx accept --saw "plan: <the lines>".
-2. **issue** (orchestrator, skill `orc-order`): read ././.claude/skills/orc-order/ticket.md; cotx issue --in <path> for each line of the plan; a ticket that waits for another says in its body what it reads; every body asks for a first line in the delivery: flow used, which room did each step, what is left, which room does that and on whose yes; a changed plan says why. If it fails, go back to *plan*.
+2. **issue** (orchestrator, skill `orc-order`): read ././.cotx/skills/orc-order/ticket.md; cotx issue --in <path> for each line of the plan; a ticket that waits for another says in its body what it reads; every body asks for a first line in the delivery: flow used, which room did each step, what is left, which room does that and on whose yes; a changed plan says why. If it fails, go back to *plan*.
 3. **nudge** (orchestrator): each room has its ticket number, sent once as cotx get rule:tickets says.
 4. **work** (lead): delivered with the file the ticket names and an answer to each uat item.
 5. **check** (orchestrator, skill `orc-checks`): cotx check --saw with what you saw for each item; a fact worth keeping goes to cotx log. If it fails, go back to *work*.

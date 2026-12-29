@@ -30,13 +30,13 @@ choose: cotx init <name> [<name> ...]
 
 ```
 > cotx init software-house
-bridge: added 8 rows and 1 skills
-core: added 12 rows and 0 skills
-myelin: added 6 rows and 0 skills
-orc: added 11 rows and 2 skills
-project: added 8 rows and 0 skills
-service: added 10 rows and 2 skills
-software: added 80 rows and 6 skills
+bridge: added 9 rows, 1 skills in the index
+core: added 12 rows, 0 skills in the index
+myelin: added 8 rows, 0 skills in the index
+orc: added 13 rows, 2 skills in the index
+project: added 8 rows, 0 skills in the index
+service: added 12 rows, 2 skills in the index
+software: added 104 rows, 6 skills in the index
 open a chat in:
 C:\Users\you\cortex\projects/bridge
 C:\Users\you\cortex\projects/myelin
@@ -47,6 +47,36 @@ C:\Users\you\cortex\projects/software
 C:\Users\you\cortex\projects/software/developer
 C:\Users\you\cortex\projects/software/tester
 C:\Users\you\cortex\projects/deploy
+```
+
+## skills
+
+```
+cotx skills <folder> [--name <set>]
+```
+
+Takes in a set of skills from any folder: copies them to `.cotx\skills\<set>` and puts the name and description of each into the ledger. The name of the folder is used when `--name` is left out. Run again, it replaces what changed. It runs nothing and takes over no hooks. More: [make-it-yours.md](make-it-yours.md#add-skills-from-anywhere).
+
+```
+> cotx skills C:\Users\you\Downloads\some-skills --name some
+some: 329 new, 0 changed, 329 in the index
+groups: cotx ls home/skill/some
+find one: cotx find "<word>" --in home/skill/some
+hooks not taken over: C:\Users\you\Downloads\some-skills\hooks
+```
+
+## hooks
+
+```
+cotx hooks [--restore]
+```
+
+Names the rooms whose `settings.json` lacks the two hooks of Cortex. With `--restore` it puts them back beside the hooks and settings that are there, and keeps the old file as `settings.before-cotx.json`.
+
+```
+> cotx hooks
+projects/software: missing SessionStart and UserPromptSubmit
+put them back, other hooks stay: cotx hooks --restore
 ```
 
 ## issue
@@ -68,7 +98,7 @@ Orders work from another room. `--in` is `project/topic`. `--uat` is what must b
 cotx me --as <room>
 ```
 
-The room card: who the room is, what waits for it, its flows and rules.
+The room card: who the room is, what waits for it, its flows with their steps, its skills and its rules.
 
 ```
 > cotx me --as ORC
@@ -79,12 +109,17 @@ does: Plans an order, hands it to lead rooms, checks, delivers; Keeps what is sh
 does not: Does what a department with a room does; Changes cotx itself; Switches on a hook without the owner's yes
 110  A script that counts the words in a file  -> accept
 flow:ORC/job  one delivery covers it, and it is shared (two projects use it) or no lead room anywhere under cotx ls projects…
+  take orchestrator > plan orchestrator (orc-checks) > hand out orchestrator (orc-order) > make worker > check orchestrator (orc-checks) > deliver orchestrator
 flow:ORC/sent-back  a result fails a check, or your own delivery comes back
+  say orchestrator > mend worker > again orchestrator (orc-checks) > change orchestrator (orc-order) > stop orchestrator
 flow:ORC/split  not shared, and a lead room does this kind of work, also when the ticket names another project, or the work ne…
+  plan orchestrator (orc-checks) > issue orchestrator (orc-order) > nudge orchestrator > work lead > check orchestrator (orc-checks) > deliver orchestrator
 flow:ORC/stuck  cotx me shows a ticket not taken or waiting, or a room cannot go on
+  late orchestrator > tool orchestrator > decide orchestrator > escalate orchestrator > answer owner
+skill:ORC/orc-checks  Use when ORC plans a ticket or checks a result: one check for every uat item tha…
+skill:ORC/orc-order  Use when ORC hands work to a subagent or writes a ticket to another room: an ord…
 rule:ORC/ledger-first  Work from the ledger, not from the memory of this chat: cotx me --as ORC first, and compare the plan with the child tickets already issued; nothing is issued twice. A chat that was compacted or woken again does not know what it has already done.
-rule:ORC/live  An online app is done when live: the lead's ticket says so. Not live: a new ticket to the lead, never to a child room. You never release or ask its yes. DVO releases.
-... (16 more lines)
+... (17 more lines)
 ```
 
 ## accept
@@ -291,6 +326,8 @@ Prints the forms. `cotx` with no argument does the same.
 > cotx help
 cotx 1.0.0
 cotx init [<name> ...]
+cotx skills <folder> [--name <set>]
+cotx hooks [--restore]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
 cotx accept <id> --as <room> [--saw S]
 cotx deliver|check|reject|cancel <id> --as <room> --saw S

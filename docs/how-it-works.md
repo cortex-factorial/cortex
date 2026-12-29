@@ -52,11 +52,11 @@ A room acts only when its chat is woken. `cotx` itself opens and wakes nothing. 
 
 1. The room's code and name, then what it is, when it is used, what it needs, does and does not do.
 2. Tickets where it is this room's turn, at most 8. The assistant room also sees questions that other rooms have asked you.
-3. Its flows, one line each.
-4. Rules: its own in full, shared ones as one short line.
-5. Keys set under `skill:`, if any.
+3. Its flows: when each is used and, where the room takes part, the steps with who does them and which skill they need.
+4. Its skills: name and a short description. A set you added later is one line.
+5. Rules: its own in full; shared ones, and in a child room those written for its lead, as one short line.
 
-The rest is read with `cotx get <key>`. The card does not list the skill folders; Claude Code loads skills from files.
+The rest is read with `cotx get <key>`. A skill is read from its file in `.cotx\skills` when a step needs it. Skills are not put in `.claude\skills`: Claude Code would then add the name and description of every one of them to every chat.
 
 ## The two hooks
 
@@ -76,8 +76,8 @@ A hook that fails prints a line and lets the chat go on.
 | `.cotx\backup\` | one copy of the ledger a day, the last 14 |
 | `.cotx\chats\` | which room each chat is |
 | `.cotx\waiting\` | prompts not yet stored |
-| `.cotx\praxis\`, `.cotx\skills\` | what `init` reads and copies |
-| `.claude\skills\` | the installed skills |
+| `.cotx\praxis\` | what `init` reads |
+| `.cotx\skills\` | the skills; the ledger holds their index |
 | `CLAUDE.md` | the first instructions for every chat in the home |
 | `projects\<room folder>\` | the room's files and its `.claude\settings.json` |
 

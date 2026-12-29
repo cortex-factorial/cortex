@@ -2,7 +2,7 @@
   "when": "not shared, and a lead room does this kind of work, also when the ticket names another project, or the work needs several rooms",
   "steps": [
     { "step": "plan",    "who": "orchestrator", "skill": "orc-checks", "passes": "one line each child, room: result; the checks of the parent are written and can fail today; cotx accept --saw \"plan: <the lines>\"", "fails": "" },
-    { "step": "issue",   "who": "orchestrator", "skill": "orc-order", "passes": "read ../../.claude/skills/orc-order/ticket.md; cotx issue --in <path> for each line of the plan; a ticket that waits for another says in its body what it reads; every body asks for a first line in the delivery: flow used, which room did each step, what is left, which room does that and on whose yes; a changed plan says why", "fails": "plan" },
+    { "step": "issue",   "who": "orchestrator", "skill": "orc-order", "passes": "read ../../.cotx/skills/orc-order/ticket.md; cotx issue --in <path> for each line of the plan; a ticket that waits for another says in its body what it reads; every body asks for a first line in the delivery: flow used, which room did each step, what is left, which room does that and on whose yes; a changed plan says why", "fails": "plan" },
     { "step": "nudge",   "who": "orchestrator", "passes": "each room has its ticket number, sent once as cotx get rule:tickets says", "fails": "" },
     { "step": "work",    "who": "lead",         "passes": "delivered with the file the ticket names and an answer to each uat item", "fails": "" },
     { "step": "check",   "who": "orchestrator", "skill": "orc-checks", "passes": "cotx check --saw with what you saw for each item; a fact worth keeping goes to cotx log", "fails": "work" },

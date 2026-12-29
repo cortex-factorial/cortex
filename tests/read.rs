@@ -147,7 +147,7 @@ fn me_shows_the_room_its_keys_and_only_its_turns() {
     let out = bench.succeeds_lines(&["me", "--as", "WEB"]);
     assert_eq!(
         out,
-        "WEB: Web room\nmakes pages\nno ticket waits for you\nflow:ship  newer flow\nrule:WEB/own  hidden body\nrule:all  title of rule:all\nskill:WEB/css  title of skill:WEB/css"
+        "WEB: Web room\nmakes pages\nno ticket waits for you\nflow:ship  newer flow\nskill:WEB/css  title of skill:WEB/css\nrule:WEB/own  hidden body\nrule:all  title of rule:all"
     );
     let id = bench.issued();
     let turn = |room: &str| -> String {

@@ -1,10 +1,11 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::{Error as Io, ErrorKind};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use rusqlite::{Connection, TransactionBehavior, params};
 
+use crate::skill::card;
 use crate::{Entry, Error, Kind, Result, TITLE_LIMIT, create, open, put, refuse, sql};
 
 pub fn init(file: &Path, names: &[String]) -> Result<String> {
@@ -90,14 +91,9 @@ pub fn init(file: &Path, names: &[String]) -> Result<String> {
     for name in chosen {
         report.push(load(&mut ledger, &file, &name, &mut folders)?);
     }
-    let program = std::env::current_exe().map_err(lost)?;
-    let deny = match fs::read_to_string(departments.join("core").join("deny.json")) {
-        Ok(text) => text,
-        Err(cause) if cause.kind() == ErrorKind::NotFound => "[]".into(),
-        Err(cause) => return Err(lost(cause)),
-    };
+    let (text, _) = wanted_settings(&file)?;
     for folder in &folders {
-        report.extend(settings(&home.join(folder), &program, &deny)?);
+        report.extend(settings(&home.join(folder), &text)?);
     }
     let guide = home.join("CLAUDE.md");
     if guide.exists() {
@@ -142,11 +138,34 @@ fn load(
         TITLE_LIMIT as i64
     ];
     let transaction = ledger.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let rows = transaction
+    let mut rows = transaction
         .prepare(sql::DEPARTMENT_ROWS)?
         .query_map(values, |row| row.try_into())?
         .collect::<rusqlite::Result<Vec<(String, String, String, String)>>>()?;
-    let (mut added, mut copied) = (0, 0);
+    let rooms: Vec<String> = rows
+        .iter()
+        .filter_map(|(key, ..)| key.strip_prefix("room:").map(String::from))
+        .collect();
+    let wanted = transaction
+        .prepare(sql::ITEMS)?
+        .query_map(
+            [read("skill.json")?.unwrap_or_else(|| "[]".into())],
+            |row| row.get(0),
+        )?
+        .collect::<rusqlite::Result<Vec<String>>>()?;
+    for skill in &wanted {
+        let card = card(&file.with_file_name("skills").join(skill), skill)?;
+        rows.extend(rooms.iter().map(|room| {
+            let key = format!("skill:{room}/{skill}");
+            (
+                key,
+                "home/skill".into(),
+                card.title.clone(),
+                card.body.clone(),
+            )
+        }));
+    }
+    let mut added = 0;
     for (key, path, title, body) in &rows {
         if !transaction.query_row(sql::KEY_EXISTS, [key], |row| row.get(0))? {
             let kind = Kind::Setting { key };
@@ -169,58 +188,156 @@ fn load(
             folders.push(folder);
         }
     }
-    let shelf = home.join(".claude").join("skills");
-    let wanted = transaction
-        .prepare(sql::ITEMS)?
-        .query_map(
-            [read("skill.json")?.unwrap_or_else(|| "[]".into())],
-            |row| row.get(0),
-        )?
-        .collect::<rusqlite::Result<Vec<String>>>()?;
-    for skill in wanted {
-        let target = shelf.join(&skill);
-        if target.exists() {
-            continue;
-        }
-        let source = file.with_file_name("skills").join(&skill);
-        let mut queue = vec![PathBuf::new()];
-        while let Some(inner) = queue.pop() {
-            let items = fs::read_dir(source.join(&inner)).map_err(lost)?;
-            fs::create_dir_all(target.join(&inner)).map_err(lost)?;
-            for item in items {
-                let item = item.map_err(lost)?;
-                let path = inner.join(item.file_name());
-                if item.path().is_dir() {
-                    queue.push(path);
-                } else {
-                    fs::copy(item.path(), target.join(path)).map_err(lost)?;
-                }
-            }
-        }
-        copied += 1;
-    }
     transaction.commit()?;
-    Ok(format!("{name}: added {added} rows and {copied} skills"))
+    Ok(format!(
+        "{name}: added {added} rows, {} skills in the index",
+        wanted.len()
+    ))
 }
 
-fn settings(room: &Path, program: &Path, deny: &str) -> Result<Option<String>> {
-    let folder = room.join(".claude");
-    let path = folder.join("settings.json");
-    let text: String = Connection::open_in_memory()?.query_row(
+fn wanted_settings(file: &Path) -> Result<(String, String)> {
+    let lost = |cause: Io| Error::Refused(format!("settings not read: {cause}"));
+    let deny = file
+        .with_file_name("praxis")
+        .join("departments/core/deny.json");
+    let deny = match fs::read_to_string(deny) {
+        Ok(text) => text,
+        Err(cause) if cause.kind() == ErrorKind::NotFound => "[]".into(),
+        Err(cause) => return Err(lost(cause)),
+    };
+    let program = std::env::current_exe().map_err(lost)?;
+    let shelf = file
+        .with_file_name("skills")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replacen(':', "", 1);
+    let text = Connection::open_in_memory()?.query_row(
         sql::SETTINGS,
-        params![program.to_string_lossy(), deny],
+        params![program.to_string_lossy(), deny, shelf],
         |row| row.get(0),
     )?;
+    Ok((text, deny))
+}
+
+fn settings(room: &Path, text: &str) -> Result<Option<String>> {
+    let folder = room.join(".claude");
+    let path = folder.join("settings.json");
     if path.exists() {
         let same = fs::read_to_string(&path).is_ok_and(|found| found == text);
-        let line = format!(
-            "{} is there; add the two hooks by hand, see README",
-            path.display()
-        );
+        let line = format!("{} is there; left as it is: cotx hooks", path.display());
         return Ok((!same).then_some(line));
     }
     fs::create_dir_all(folder)
         .and_then(|()| fs::write(path, text))
         .map_err(|cause| Error::Refused(format!("settings not written: {cause}")))?;
     Ok(None)
+}
+
+const HOOKS: [(&str, &str); 2] = [("SessionStart", "start"), ("UserPromptSubmit", "say")];
+
+fn gap(memory: &Connection, path: &Path) -> Result<Option<String>> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(cause) if cause.kind() == ErrorKind::NotFound => {
+            return Ok(Some("no settings file".into()));
+        }
+        Err(cause) => return Ok(Some(format!("not read: {cause}"))),
+    };
+    let text = text.trim_start_matches('\u{feff}');
+    if !memory.query_row("SELECT json_valid(?1)", [text], |row| row.get(0))? {
+        return Ok(Some(
+            "settings.json is not valid JSON; mend it by hand".into(),
+        ));
+    }
+    let mut missing = Vec::new();
+    for (event, word) in HOOKS {
+        if !memory.query_row(sql::HAS_HOOK, [text, event, word], |row| row.get(0))? {
+            missing.push(event);
+        }
+    }
+    if memory.query_row(sql::HOOKS_OFF, [text], |row| row.get(0))? {
+        return Ok(Some("disableAllHooks is on".into()));
+    }
+    Ok((!missing.is_empty()).then(|| format!("missing {}", missing.join(" and "))))
+}
+
+pub(crate) fn gaps(ledger: &Connection) -> Result<Vec<(String, String)>> {
+    let file = ledger.path().unwrap_or_default().to_string();
+    let Some(home) = Path::new(&file).parent().and_then(Path::parent) else {
+        return Ok(Vec::new());
+    };
+    let memory = Connection::open_in_memory()?;
+    let folders = ledger
+        .prepare(sql::ROOM_FOLDERS)?
+        .query_map([], |row| row.get(0))?
+        .collect::<rusqlite::Result<Vec<String>>>()?;
+    let mut found = Vec::new();
+    for folder in folders {
+        let room = home.join(&folder);
+        if room.is_dir()
+            && let Some(why) = gap(&memory, &room.join(".claude/settings.json"))?
+        {
+            found.push((folder, why));
+        }
+    }
+    Ok(found)
+}
+
+pub fn hooks(file: &Path, restore: bool) -> Result<String> {
+    let lost = |cause: Io| Error::Refused(format!("hooks stopped: {cause}"));
+    let file = std::path::absolute(file).map_err(lost)?;
+    let ledger = open(&file)?;
+    let home = file.parent().and_then(Path::parent).unwrap_or(&file);
+    let found = gaps(&ledger)?;
+    if found.is_empty() {
+        return Ok("every room has its two hooks".into());
+    }
+    if !restore {
+        let mut lines: Vec<String> = found
+            .iter()
+            .map(|(folder, why)| format!("{folder}: {why}"))
+            .collect();
+        lines.push("put them back, other hooks stay: cotx hooks --restore".into());
+        return Ok(lines.join("\n"));
+    }
+    let (ours, deny) = wanted_settings(&file)?;
+    let memory = Connection::open_in_memory()?;
+    let mut lines = Vec::new();
+    for (folder, why) in found {
+        let path = home.join(&folder).join(".claude/settings.json");
+        if !path.exists() {
+            settings(&home.join(&folder), &ours)?;
+            lines.push(format!("{folder}: settings written"));
+            continue;
+        }
+        if !why.starts_with("missing") {
+            lines.push(format!("{folder}: {why}; not touched"));
+            continue;
+        }
+        let old = fs::read_to_string(&path).map_err(lost)?;
+        let mut text = old.trim_start_matches('\u{feff}').to_string();
+        for (event, word) in HOOKS {
+            if !memory.query_row(sql::HAS_HOOK, [&text, event, word], |row| row.get(0))? {
+                let place = format!("$.hooks.{event}");
+                text =
+                    memory.query_row(sql::JOIN_LIST, [&text, &ours, &place], |row| row.get(0))?;
+            }
+        }
+        text = memory.query_row(
+            sql::JOIN_LIST,
+            [text.as_str(), &ours, "$.permissions.allow"],
+            |row| row.get(0),
+        )?;
+        let open: i64 = memory.query_row(sql::DENY_GONE, [&text, &deny], |row| row.get(0))?;
+        fs::write(path.with_file_name("settings.before-cotx.json"), old).map_err(lost)?;
+        fs::write(&path, text).map_err(lost)?;
+        let mut line =
+            format!("{folder}: hooks are back; the old file is settings.before-cotx.json");
+        if open > 0 {
+            line.push_str(&format!("; {open} secret-file deny lines are not in it"));
+        }
+        lines.push(line);
+    }
+    lines.push("start a new chat in these rooms".into());
+    Ok(lines.join("\n"))
 }

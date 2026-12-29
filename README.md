@@ -96,9 +96,9 @@ Pick the one that is closest to your work:
 
 | Praxis | Its own department | Roles | Flows | Rules | Skills |
 |---|---|---|---|---|---|
-| `accounting-office` | accounting: documents, invoices, month-end | 7 | 15 | 46 | 6 |
-| `software-house` | software and DevOps: build, fix, test, release | 9 | 18 | 58 | 11 |
-| `web-studio` | web: pages, posts, sales material | 7 | 14 | 49 | 16 |
+| `accounting-office` | accounting: documents, invoices, month-end | 7 | 15 | 48 | 6 |
+| `software-house` | software and DevOps: build, fix, test, release | 9 | 18 | 60 | 11 |
+| `web-studio` | web: pages, posts, sales material | 7 | 14 | 51 | 16 |
 
 All three also bring your assistant, the orchestrator, a project room that keeps a client's work together over weeks, customer support, and a bridge to an outside board. It is all plain JSON and Markdown: read it, change it, add your own.
 
@@ -152,6 +152,8 @@ cotx init kitchen
 </details>
 
 You can add a whole praxis of your own with one small file.
+
+Found a set of skills somewhere? `cotx skills <folder>` puts their names and descriptions into the ledger. The set is one line on each room's card, however many skills it holds, and a room opens only the one it needs. Its hooks are not taken over. [Add skills from anywhere](docs/make-it-yours.md#add-skills-from-anywhere)
 
 The full recipe: [make it yours](docs/make-it-yours.md). Every command: [commands](docs/commands.md).
 

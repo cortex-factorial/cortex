@@ -11,6 +11,8 @@ const HELP: &str = concat!(
     env!("CARGO_PKG_VERSION"),
     r#"
 cotx init [<name> ...]
+cotx skills <folder> [--name <set>]
+cotx hooks [--restore]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
 cotx accept <id> --as <room> [--saw S]
 cotx deliver|check|reject|cancel <id> --as <room> --saw S
@@ -74,6 +76,8 @@ fn shape(name: &str) -> Option<Shape> {
         "me" => (&["--as"], &[], 0, 0),
         "help" => (&[], &[], 0, 0),
         "init" => (&[], &[], 0, usize::MAX),
+        "skills" => (&["--name"], &[], 1, 1),
+        "hooks" => (&[], &["--restore"], 0, 0),
         _ if Move::named(name).is_some() => (&["--as", "--saw"], &[], 1, 1),
         _ => return None,
     };
@@ -132,6 +136,12 @@ fn run(raw: Vec<OsString>) -> Result<String> {
     let file = ledger_file()?;
     if line.name == "init" {
         return cotx::init(&file, &line.plain);
+    }
+    if line.name == "hooks" {
+        return cotx::hooks(&file, line.options.contains_key("--restore"));
+    }
+    if line.name == "skills" {
+        return cotx::skills(&file, line.first(), line.option("--name"));
     }
     let takes_room = shape(&line.name).is_some_and(|shape| shape.options.contains(&"--as"));
     if takes_room

@@ -83,6 +83,8 @@ FROM (SELECT substr(path, ?1) AS rest FROM log WHERE of IS NULL AND path >= ?2 A
 GROUP BY part ORDER BY part
 ";
 
+pub const KEYS_UNDER: &str = "SELECT count(DISTINCT key) FROM log WHERE key >= ?1 AND key < ?2";
+
 pub const KEYS_FOR_ROOM: &str = "
 SELECT key, title, body, max(id) FROM log
 WHERE key >= ?1 AND key < ?2 AND (instr(key, '/') = 0 OR substr(key, 1, ?4) = ?3)
@@ -188,11 +190,44 @@ FROM room WHERE ?5 IS NOT NULL
 pub const ITEMS: &str = "SELECT value FROM json_each(?1)";
 
 pub const SETTINGS: &str = "
-SELECT json_pretty(json_object('permissions', json_object('deny', json(?2)), 'hooks', json_object(
+SELECT json_pretty(json_object('autoMemoryEnabled', json('false'), 'permissions', json_object(
+  'allow', json_array('Read(//' || ltrim(?3, '/') || '/**)'), 'deny', json(?2)), 'hooks', json_object(
   'SessionStart', json_array(json_object('hooks', json_array(json_object(
     'type', 'command', 'command', ?1, 'args', json_array('hook', 'start'))))),
   'UserPromptSubmit', json_array(json_object('hooks', json_array(json_object(
     'type', 'command', 'command', ?1, 'args', json_array('hook', 'say'))))))))
+";
+
+pub const ROOM_FOLDERS: &str = "
+SELECT DISTINCT path FROM log
+WHERE id IN (SELECT max(id) FROM log WHERE key >= 'room:' AND key < 'room;' GROUP BY key)
+ORDER BY path
+";
+
+pub const HAS_HOOK: &str = "
+SELECT EXISTS (
+  SELECT 1 FROM json_each(?1, '$.hooks.' || ?2) AS part, json_each(part.value, '$.hooks') AS hook
+  WHERE concat(json_extract(hook.value, '$.command'), ' ',
+    (SELECT group_concat(value, ' ') FROM json_each(hook.value, '$.args')))
+    LIKE '%cotx%hook ' || ?3
+)
+";
+
+pub const HOOKS_OFF: &str = "SELECT coalesce(json_extract(?1, '$.disableAllHooks'), 0) = 1";
+
+pub const JOIN_LIST: &str = "
+SELECT json_pretty(json_set(?1, ?3, json((
+  SELECT json_group_array(iif(type = 'text', value, json(value))) FROM (
+    SELECT type, value FROM json_each(?1, ?3)
+    UNION ALL
+    SELECT type, value FROM json_each(?2, ?3) AS new
+    WHERE NOT EXISTS (SELECT 1 FROM json_each(?1, ?3) AS old WHERE old.value = new.value)
+  )))))
+";
+
+pub const DENY_GONE: &str = "
+SELECT count(*) FROM json_each(?2) AS line
+WHERE line.value NOT IN (SELECT value FROM json_each(?1, '$.permissions.deny'))
 ";
 
 pub const TODAY: &str = "SELECT strftime('ledger-%Y-%m-%d.db', 'now')";

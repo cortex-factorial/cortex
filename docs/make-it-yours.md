@@ -102,6 +102,33 @@ How the files are read:
 - `projects` is in the shipped departments; the program does not read it.
 - `init` adds keys the ledger does not have. Later edits to these files change nothing: use `set`.
 
+## Add skills from anywhere
+
+A repository, a plugin, a folder a friend sent, or an old `.claude\skills`: get the folder onto your machine, then
+
+```powershell
+cotx skills C:\Users\you\Downloads\some-skills --name some
+```
+
+- A skill is a folder with a `SKILL.md`. `cotx` looks in `skills`, `.claude\skills`, `.agents\skills`, then in the folder itself, also inside category or plugin folders.
+- The files are copied to `.cotx\skills\some`. The name and description of each go into the ledger, in groups by category folder or by the words of the names.
+- Each room's card gets one line for the whole set. A room finds a skill with `cotx find "<word>" --in home/skill/some`, and opens only that one.
+- Run it again for a newer version: changed files and descriptions are replaced. Skills that are gone from the new version stay.
+- Nothing in the folder is run, and its hooks, commands, agents and settings are not taken over; the last lines say if it has hooks. A room does follow what a skill says, so read a stranger's skills first.
+
+Do not also install the set in Claude Code or leave it in `.claude\skills`: then every chat carries its list again.
+
+## Hooks another installer wrote over
+
+A plugin or skill installer can replace a room's `settings.json`. The card of the assistant room then says that the hooks are not in place, and the assistant tells you what is lost and asks what you want.
+
+```powershell
+cotx hooks
+cotx hooks --restore
+```
+
+The first names the rooms and what is missing. The second adds the two hooks of Cortex, leaves the other hooks and settings, and keeps the old file as `settings.before-cotx.json`. It does not touch a file with `disableAllHooks`, or one that is not valid JSON.
+
 ## Change which secret files a room may not read
 
 Each room's `.claude\settings.json` has a `permissions.deny` list; you can add or remove lines. `init` copies it from `<home>\.cotx\praxis\departments\core\deny.json` into rooms that have no settings file yet, and leaves a file that is there as it is, so what you removed stays removed.

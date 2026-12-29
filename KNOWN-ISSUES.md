@@ -33,7 +33,8 @@
 
 - Creating the ledger needs a file system with hard links.
 - A crash in the hook can leave a `.tmp` file in `.cotx\waiting`.
-- If `init` is interrupted while it copies a skill, the half-copied folder stays, and a later `init` skips it. Delete that folder under `.claude\skills` and run `init` again for its department.
+- `cotx skills` groups by names, not by meaning, and there is no command to take a set out again.
+- A room finds a skill of an added set by keyword: the words must be in its name or description.
 - Backups are made at chat start, one a day, the last 14 kept, on the same disk as the ledger.
 - History is protected against normal use only. Whoever owns the machine can remove the triggers and edit the file.
 
@@ -41,4 +42,5 @@
 
 - The tests have only been run on Windows.
 - The project room, and each praxis (`accounting-office`, `software-house`, `web-studio`) as a whole set, have not been tried in live chats. Neither has the setup path (`fde`).
+- Skills as an index are new: that a room opens the right skill file by itself has been checked for the program, not with a live chat.
 - **`bridge-card`, `service-handoff` and `service-reply` are new.** They install and the flows name them, but no chat has worked with them on a real board or a real customer yet.

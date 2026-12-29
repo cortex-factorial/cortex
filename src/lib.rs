@@ -3,6 +3,7 @@ mod install;
 mod mask;
 mod moves;
 mod read;
+mod skill;
 mod sql;
 mod store;
 
@@ -11,10 +12,11 @@ use std::fmt;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 pub use hook::{hook, room_of};
-pub use install::init;
+pub use install::{hooks, init};
 pub use mask::mask;
 pub use moves::{Move, Rule, State, Who};
 pub use read::{find, get, ls, me};
+pub use skill::skills;
 pub use store::{create, open};
 
 pub const TITLE_LIMIT: usize = 200;
