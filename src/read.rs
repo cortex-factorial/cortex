@@ -328,18 +328,21 @@ pub fn find(
     let (long_words, short_words): (Vec<&str>, Vec<&str>) = words
         .split_whitespace()
         .partition(|word| word.chars().count() >= 3);
-    if long_words.is_empty() && short_words.is_empty() {
-        return refuse("no words to find; write cotx find \"<words>\"");
+    let under = under.trim_end_matches('/');
+    let no_words = long_words.is_empty() && short_words.is_empty();
+    if no_words && under.trim().is_empty() && kind.is_empty() && room.is_empty() {
+        return refuse(
+            "no words to find; write cotx find \"<words>\" or give --in, --kind or --room",
+        );
     }
     if long_words.len() + short_words.len() > FIND_WORDS {
         return refuse(format!("find takes at most {FIND_WORDS} words"));
     }
-    let under = under.trim_end_matches('/');
     let mut hits = search(ledger, &long_words, &short_words, under, true, filter)?;
-    let near = hits.is_empty();
+    let near = !no_words && hits.is_empty();
     if near {
         hits = search(ledger, &long_words, &short_words, under, false, filter)?;
-    } else {
+    } else if !no_words {
         let good = hits.len().min(GOOD_HITS);
         hits[..good].sort_by_key(|(_, decision)| !decision);
     }
@@ -358,7 +361,11 @@ pub fn find(
         )?
         .is_empty();
     let older = if older {
-        "\nan older text of a key has them all: add --old"
+        if no_words {
+            "\nan older text of a key matches: add --old"
+        } else {
+            "\nan older text of a key has them all: add --old"
+        }
     } else {
         ""
     };
@@ -369,6 +376,10 @@ pub fn find(
             .filter(|(_, value)| !value.is_empty())
             .map(|(name, _)| format!(", no {name}"))
             .collect();
+        if no_words {
+            let drop = wider.strip_prefix(", ").unwrap_or("");
+            return Ok(format!("nothing matches; try {drop}, or cotx ls{older}"));
+        }
         return Ok(format!(
             "nothing has all of: {words}; try fewer words, another language{wider}, or cotx ls{older}"
         ));

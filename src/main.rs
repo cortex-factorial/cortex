@@ -23,7 +23,7 @@ cotx set <key> --as <room> --in <path> --title T [--body B]
 cotx retire <key> --as <room> --why W
 cotx get <id|key> ... [--all]
 cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
-cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
+cotx find ["<words>"] [--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx me --as <room>
 cotx help [command]  (also -h, --help)
 keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one"#
@@ -93,7 +93,7 @@ fn shape(name: &str) -> Option<Shape> {
         "retire" => (&["--as", "--why"], &[], 1, 1),
         "get" => (&[], &["--all"], 1, usize::MAX),
         "ls" => (&["--in", "--kind", "--room", "--page"], &["--old"], 0, 1),
-        "find" => (&["--in", "--kind", "--room", "--page"], &["--old"], 1, 1),
+        "find" => (&["--in", "--kind", "--room", "--page"], &["--old"], 0, 1),
         "me" => (&["--as"], &[], 0, 0),
         "help" => (&[], &[], 0, 1),
         "init" => (&[], &[], 0, usize::MAX),

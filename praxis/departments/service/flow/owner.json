@@ -1,6 +1,6 @@
 { "flow": "owner",
   "when": "a ticket from the bridge is a wish, a complaint or a claim for money, a date or a discount",
   "steps": [
-    {"step":"wait","who":"SVC","passes":"cotx accept, then cotx wait --saw \"<wish, complaint or claim>: <what is asked, the choice, what happens with no answer>\"; a wish is no fault and gets no ticket to the software room","fails":""},
+    {"step":"wait","who":"SVC","passes":"cotx accept, then cotx wait --saw \"<wish, complaint or claim>: <what is asked, the choice, what happens with no answer>\"; a wish is no fault and gets no ticket to another room","fails":""},
     {"step":"decide","who":"owner","passes":"the owner answers in this room's chat; cotx log --kind decision keeps it","fails":""},
     {"step":"answer","who":"SVC","skill":"service-reply","passes":"cotx deliver --saw \"noted: <words for the customer>\" or \"answer: <what the owner decided>\"; work the owner ordered is a ticket of its own","fails":"decide"} ] }
