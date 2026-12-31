@@ -9,7 +9,7 @@ source: own
 # service-reply
 
 ## Needs
-The customer's own words, and for "fixed" the closed ticket. The rule `cotx get rule:SVC/customer-words` holds here too: two to four short sentences, in the customer's language.
+The customer's own words, and for "fixed" the closed ticket. The rule `cotx get rule:SVC/customer-words` holds here too.
 
 ## The order
 1. **What it means for them.** The answer first, not the story.

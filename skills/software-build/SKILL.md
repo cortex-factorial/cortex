@@ -19,7 +19,7 @@ You (SWD) change the code; whether it is done is decided by who gave you the tic
 3. If the ticket contradicts itself or the code, ask before writing, the same way. Never pick a meaning silently.
 4. If two jobs meet (a server and an app), get what passes between them settled in writing first.
 
-A fact the result will show (a name, price, rate, number or text) comes from the ticket or a file and is never made up: its place stays one empty setting with a clear name, and you deliver `not done: lacks <fact>` for its line.
+A fact that is missing is never made up (your card, rule no-made-up-fact): deliver `not done: lacks <fact>` for its line.
 
 ## 2. Read the code
 
