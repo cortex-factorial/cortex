@@ -88,12 +88,12 @@ fn demand(allowed: &[&str], room: &str, act: &str) -> Result<()> {
     refuse(format!("only {who} may {act}, not {room}"))
 }
 
-pub(crate) fn require_rights(ledger: &Connection, key: &str, page: &Page) -> Result<()> {
+pub(crate) fn require_rights(ledger: &Connection, act: &str, key: &str, page: &Page) -> Result<()> {
     let rooms = cards(ledger)?;
     let find = |id: &str| rooms.iter().find(|room| room.id == id);
     let chiefs = of_kind(&rooms, "orchestrator");
     let room = page.room;
-    let set = format!("set {key}");
+    let set = format!("{act} {key}");
     let Some((sort, name)) = key.split_once(':') else {
         return demand(&chiefs, room, &set);
     };

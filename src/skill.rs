@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
 
-use crate::{Entry, Error, Kind, Result, Row, TITLE_LIMIT, mask, open, put, refuse, sql};
+use crate::{Entry, Error, Kind, RETIRE, Result, Row, TITLE_LIMIT, mask, open, put, refuse, sql};
 
 const DEPTH: usize = 4;
 
@@ -149,6 +149,7 @@ fn keep(ledger: &Connection, key: &str, path: &str, card: &Card) -> Result<Kept>
         .optional()?;
     let done = match old {
         None => Kept::New,
+        Some(row) if row.kind == RETIRE => return Ok(Kept::Same),
         Some(row)
             if row.path == path
                 && row.title == mask(&card.title)?

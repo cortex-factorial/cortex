@@ -321,6 +321,25 @@ key: rule:answer-style
 Answer in five lines at most.
 ```
 
+## retire
+
+```
+cotx retire <key> --as <room> --why W
+```
+
+Withdraws a rule, a flow or a skill entry. It writes a new row; the older rows stay and `cotx get <number>` still shows them. The key leaves the cards, `find` and `ls`. Running `init` or `skills` again does not bring it back; `set` does. A room may retire what it may `set`. Room cards and permission rules cannot be retired.
+
+```
+> cotx retire rule:MAG/greeting --as MAG --why "The owner asked for no greeting"
+168 retired rule:MAG/greeting
+> cotx get rule:MAG/greeting
+168  2026-12-31T03:54:10Z  MAG  retire  home/rule
+key: rule:MAG/greeting
+1 older, the last of them: cotx get 167
+retired; cotx set brings it back
+why: The owner asked for no greeting
+```
+
 ## help
 
 ```
@@ -341,6 +360,7 @@ cotx deliver|check|reject|cancel <id> --as <room> --saw S
 cotx wait <id> --as <room> --saw "<question to the owner>"
 cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
 cotx set <key> --as <room> --in <path> --title T [--body B]
+cotx retire <key> --as <room> --why W
 cotx get <id|key> ... [--all]
 cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]

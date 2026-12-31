@@ -207,4 +207,4 @@ cotx init service software bridge
 | editing or deleting `ledger.db` | history and rooms are lost or changed |
 | moving `cotx.exe` | the hooks still call the old path |
 
-There is no command to retire or delete a key. More limits: [KNOWN-ISSUES.md](../KNOWN-ISSUES.md).
+`cotx retire <key> --as <room> --why "..."` withdraws a rule, flow or skill entry ([how](commands.md#retire)). No command deletes a row. More limits: [KNOWN-ISSUES.md](../KNOWN-ISSUES.md).

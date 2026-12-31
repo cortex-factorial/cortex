@@ -1098,3 +1098,44 @@ fn rooms_leads_and_setup_keep_their_own_work() {
     write(&set, "---\ndescription: One\n---\n");
     home.ok(&["skills", &home.top.join("more").display().to_string()]);
 }
+
+#[test]
+fn a_retired_key_stays_retired_through_init_and_a_rerun_of_skills() {
+    let home = installed();
+    let set = home.top.join("more");
+    write(
+        &set.join("kotlin/SKILL.md"),
+        "---\ndescription: Kotest\n---\n",
+    );
+    write(&set.join("seo/SKILL.md"), "---\ndescription: Pages\n---\n");
+    let folder = set.display().to_string();
+    home.ok(&["skills", &folder]);
+    for key in [
+        "rule:SWD/developer-diff",
+        "flow:SWD/build",
+        "skill:SWD/eng-verify",
+        "skill:more/kotlin",
+    ] {
+        home.ok(&["retire", key, "--as", "ORC", "--why", "unused"]);
+    }
+    let out = home.ok(&["init", "software-house"]);
+    assert!(out.contains("software: added 0 rows"), "{out}");
+    let again = home.ok(&["skills", &folder]);
+    assert!(
+        again.starts_with("more: 0 new, 0 changed, 1 in the index"),
+        "{again}"
+    );
+    let card = home.ok(&["me", "--as", "SWD"]);
+    for gone in [
+        "rule:SWD/developer-diff",
+        "flow:SWD/build",
+        "skill:SWD/eng-verify",
+    ] {
+        assert!(!card.contains(&format!("\n{gone}  ")), "{gone}: {card}");
+        assert!(home.ok(&["get", gone]).contains("\nretired; "), "{gone}");
+    }
+    assert!(
+        home.ok(&["get", "skill:more/kotlin"])
+            .contains("\nretired; ")
+    );
+}

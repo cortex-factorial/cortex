@@ -21,6 +21,7 @@ pub use skill::skills;
 pub use store::{create, open};
 
 pub const TITLE_LIMIT: usize = 200;
+pub(crate) const RETIRE: &str = "retire";
 const KEY_TYPES: [&str; 4] = ["room:", "rule:", "flow:", "skill:"];
 
 #[derive(Debug)]
@@ -74,6 +75,7 @@ impl Note {
 #[derive(Debug, Clone, Copy)]
 pub enum Kind<'a> {
     Setting { key: &'a str },
+    Retire { key: &'a str },
     Note(Note),
     Issue { receiver: &'a str, uat: &'a str },
     Step { step: Move, ticket: i64 },
@@ -159,6 +161,7 @@ pub struct Ticket {
 pub fn put(ledger: &Connection, entry: &Entry) -> Result<i64> {
     let (kind, receiver, ticket, key, uat) = match entry.kind {
         Kind::Setting { key } => ("set", None, None, Some(key), None),
+        Kind::Retire { key } => (RETIRE, None, None, Some(key), None),
         Kind::Note(note) => (note.word(), None, None, None, None),
         Kind::Issue { receiver, uat } => ("issue", Some(receiver), None, None, Some(uat)),
         Kind::Step { step, ticket } => (step.rule().word, None, Some(ticket), None, None),
@@ -368,7 +371,7 @@ pub fn log(ledger: &mut Connection, note: Note, page: &Page) -> Result<i64> {
     record(ledger, Kind::Note(note), page)
 }
 
-pub fn set(ledger: &mut Connection, key: &str, page: &Page) -> Result<i64> {
+fn require_key(key: &str) -> Result<()> {
     let named = KEY_TYPES
         .iter()
         .any(|kind| key.strip_prefix(kind).is_some_and(|name| !name.is_empty()));
@@ -380,7 +383,51 @@ pub fn set(ledger: &mut Connection, key: &str, page: &Page) -> Result<i64> {
     if mask(key)? != key {
         return refuse("the key looks like a secret; name it something else");
     }
+    Ok(())
+}
+
+pub fn set(ledger: &mut Connection, key: &str, page: &Page) -> Result<i64> {
+    require_key(key)?;
     record(ledger, Kind::Setting { key }, page)
+}
+
+pub fn retire(ledger: &mut Connection, key: &str, room: &str, why: &str) -> Result<i64> {
+    require_filled(&[("--as", room), ("--why", why)])?;
+    require_key(key)?;
+    if key.starts_with("room:") || (key.starts_with("rule:") && key.ends_with("/permission")) {
+        return refuse(format!(
+            "{key} cannot be retired; room cards and permission rules stay"
+        ));
+    }
+    let transaction = ledger.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    require_room(&transaction, room)?;
+    let page = Page {
+        room,
+        body: why,
+        ..Page::default()
+    };
+    rights::require_rights(&transaction, "retire", key, &page)?;
+    let Some(old) = transaction
+        .query_row(sql::NEWEST_OF_KEY, [key], Row::from)
+        .optional()?
+    else {
+        return refuse(format!("no key {key}; name a key that exists"));
+    };
+    if old.kind == RETIRE {
+        return refuse(format!("{key} is already retired"));
+    }
+    let id = put(
+        &transaction,
+        &Entry {
+            room,
+            kind: Kind::Retire { key },
+            path: &old.path,
+            title: "",
+            body: why,
+        },
+    )?;
+    transaction.commit()?;
+    Ok(id)
 }
 
 fn record(ledger: &mut Connection, kind: Kind, page: &Page) -> Result<i64> {
@@ -393,7 +440,7 @@ fn record(ledger: &mut Connection, kind: Kind, page: &Page) -> Result<i64> {
     let transaction = ledger.transaction_with_behavior(TransactionBehavior::Immediate)?;
     require_room(&transaction, page.room)?;
     if let Kind::Setting { key } = kind {
-        rights::require_rights(&transaction, key, page)?;
+        rights::require_rights(&transaction, "set", key, page)?;
     }
     let id = put(
         &transaction,

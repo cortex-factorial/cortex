@@ -18,7 +18,7 @@
 
 ## Rules and rooms
 
-- There is no command to retire or delete a key. `set` can only put a newer text over it.
+- `retire` hides a rule, flow or skill entry; it deletes nothing. Its older text stays in the ledger and its backups. Room cards and permission rules cannot be retired.
 - `set` checks which room `--as` names, and that name is not proven. It stops a room from changing another room's card or rules by mistake or under its own name; it is not a lock. A terminal, or a chat where the start hook has not run, can pass `--as ORC` and change anything.
 - A room may still change the text of its own card, rules and flows, including what it must not do and its `tools` line. A department lead may change a shared rule of its rooms.
 - `set` reads the kind and parent of a room from its card. A home with no `orchestrator` room has nobody who may set shared keys or add a room.

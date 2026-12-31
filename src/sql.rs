@@ -48,11 +48,24 @@ VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?
 ";
 
 macro_rules! rows {
-    ($tail:literal) => {
+    ($($tail:expr),+) => {
         concat!(
             "SELECT id, at, room, kind, path, title, body, to_room, of, key, uat FROM log ",
-            $tail
+            $($tail),+
         )
+    };
+}
+
+macro_rules! newest {
+    () => {
+        "id = (SELECT max(id) FROM log AS last WHERE last.key = log.key)"
+    };
+}
+
+macro_rules! in_use {
+    () => {
+        "NOT EXISTS (SELECT 1 FROM log AS gone WHERE gone.key = log.key AND gone.kind = 'retire'
+           AND gone.id = (SELECT max(id) FROM log AS last WHERE last.key = gone.key))"
     };
 }
 
@@ -60,10 +73,10 @@ pub const ROW: &str = rows!("WHERE id = ?1");
 pub const STEPS: &str = rows!("WHERE of = ?1 ORDER BY id");
 pub const NEWEST_OF_KEY: &str = rows!("WHERE key = ?1 ORDER BY id DESC LIMIT 1");
 pub const ROWS_AT: &str = rows!(
-    "AS l WHERE of IS NULL AND path = ?1
-     AND (?4 OR key IS NULL OR id = (SELECT max(id) FROM log WHERE key = l.key))
-     AND (?5 = '' OR kind = ?5) AND (?6 = '' OR room = ?6)
-     ORDER BY id DESC LIMIT ?2 OFFSET ?3"
+    "WHERE of IS NULL AND kind <> 'retire' AND path = ?1
+     AND (?5 = '' OR kind = ?5) AND (?6 = '' OR room = ?6) AND (?4 OR key IS NULL OR ",
+    newest!(),
+    ") ORDER BY id DESC LIMIT ?2 OFFSET ?3"
 );
 
 pub const NEWEST_STEP: &str = "SELECT kind FROM log WHERE of = ?1 ORDER BY id DESC LIMIT 1";
@@ -90,24 +103,26 @@ pub const OLDER_OF_KEY: &str = "SELECT count(*), max(id) FROM log WHERE key = ?1
 
 pub const NEWER_OF_KEY: &str = "SELECT max(id) FROM log WHERE key = ?1 AND id > ?2";
 
-pub const BRANCHES: &str = "
-SELECT substr(rest, 1, instr(rest || '/', '/') - 1) AS part, count(*)
-FROM (
-  SELECT substr(path, ?1) AS rest FROM log AS l
-  WHERE of IS NULL AND path >= ?2 AND path < ?3
-    AND (?4 OR key IS NULL OR id = (SELECT max(id) FROM log WHERE key = l.key))
-    AND (?5 = '' OR kind = ?5) AND (?6 = '' OR room = ?6)
-)
-GROUP BY part ORDER BY part
-";
+pub const BRANCHES: &str = concat!(
+    "SELECT substr(rest, 1, instr(rest || '/', '/') - 1) AS part, count(*)
+     FROM (SELECT substr(path, ?1) AS rest FROM log
+       WHERE of IS NULL AND kind <> 'retire' AND path >= ?2 AND path < ?3
+       AND (?5 = '' OR kind = ?5) AND (?6 = '' OR room = ?6) AND (?4 OR key IS NULL OR ",
+    newest!(),
+    ")) GROUP BY part ORDER BY part"
+);
 
-pub const KEYS_UNDER: &str = "SELECT count(DISTINCT key) FROM log WHERE key >= ?1 AND key < ?2";
+pub const KEYS_UNDER: &str = concat!(
+    "SELECT count(DISTINCT key) FROM log WHERE key >= ?1 AND key < ?2 AND ",
+    in_use!()
+);
 
-pub const KEYS_FOR_ROOM: &str = "
-SELECT key, title, body, max(id) FROM log
-WHERE key >= ?1 AND key < ?2 AND (instr(key, '/') = 0 OR substr(key, 1, ?4) = ?3)
-GROUP BY key ORDER BY key
-";
+pub const KEYS_FOR_ROOM: &str = concat!(
+    "SELECT key, title, body, max(id) FROM log
+     WHERE key >= ?1 AND key < ?2 AND (instr(key, '/') = 0 OR substr(key, 1, ?4) = ?3) AND ",
+    in_use!(),
+    " GROUP BY key ORDER BY key"
+);
 
 pub const TICKETS_OF_ROOM: &str = "
 WITH mine AS (
@@ -263,6 +278,7 @@ pub fn find(with_index: bool, short_words: usize, every: bool, old: bool) -> Str
     });
     query.push_str(" AND (?2 = '' OR l.path = ?2 OR (l.path >= ?2 || '/' AND l.path < ?2 || '0'))");
     query.push_str(" AND (?3 = '' OR l.kind = ?3) AND (?4 = '' OR l.room = ?4)");
+    query.push_str(" AND l.kind <> 'retire'");
     if !old {
         query.push_str(&format!(" AND NOT {replaced}"));
     }

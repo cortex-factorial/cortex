@@ -5,7 +5,9 @@ use std::path::{Component, Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
-use crate::{Error, Result, Row, State, Who, refuse, require_room, row, sql, state_after, ticket};
+use crate::{
+    Error, RETIRE, Result, Row, State, Who, refuse, require_room, row, sql, state_after, ticket,
+};
 
 const BODY_LIMIT: usize = 1500;
 const HIT_LIMIT: usize = 700;
@@ -143,6 +145,7 @@ fn one(ledger: &Connection, what: &str, all: bool) -> Result<String> {
     if !found.title.is_empty() {
         let _ = write!(out, "\n{}", found.title);
     }
+    let retired = found.kind == RETIRE;
     if let Some(key) = &found.key {
         let _ = write!(out, "\nkey: {key}");
         if number.is_ok() {
@@ -169,6 +172,11 @@ fn one(ledger: &Connection, what: &str, all: bool) -> Result<String> {
     }
     if let Some(uat) = &found.uat {
         long(&mut out, "uat: ", uat, id, all);
+    }
+    if retired {
+        out.push_str("\nretired; cotx set brings it back");
+        long(&mut out, "why: ", &found.body, id, all);
+        return Ok(out);
     }
     let skill = found.key.as_ref().filter(|key| key.starts_with("skill:"));
     match skill.and_then(|_| manual(ledger, &found.body)) {

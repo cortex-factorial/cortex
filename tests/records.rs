@@ -168,8 +168,8 @@ fn help_lists_every_command_briefly() {
     assert_eq!(help, bench.succeeds_lines(&[]));
     assert!(help.chars().count() <= 1200);
     for word in [
-        "issue", "accept", "deliver", "check", "reject", "wait", "cancel", "log", "set", "get",
-        "ls", "find", "me", "help",
+        "issue", "accept", "deliver", "check", "reject", "wait", "cancel", "log", "set", "retire",
+        "get", "ls", "find", "me", "help",
     ] {
         assert!(help.contains(word), "{word}");
     }
@@ -270,5 +270,65 @@ fn get_takes_several_keys_and_a_missing_one_costs_one_line() {
     assert_eq!(
         both,
         format!("== rule:one\n{one}\n\n== rule:none\n{gone}\n\n== flow:two\n{two}")
+    );
+}
+
+#[test]
+fn a_retired_key_leaves_the_card_find_and_ls_until_it_is_set_again() {
+    let bench = Bench::new();
+    let old = id_of(&set(&bench, "rule:WEB/old", "Old habit", "say moo"));
+    set(&bench, "rule:WEB/permission", "permission", "may: read");
+    let retire = |key, room| ["retire", key, "--as", room, "--why", "not true now"];
+    bench.refused(
+        &retire("rule:WEB/old", "API"),
+        "only WEB or ORC may retire rule:WEB/old, not API",
+    );
+    bench.refused(&["retire", "rule:WEB/old", "--as", "WEB"], "--why");
+    bench.refused(&retire("rule:none", "ORC"), "no key rule:none");
+    bench.refused(&retire("hooks:left", "ORC"), "is not one");
+    for (key, room) in [
+        ("room:API", "ORC"),
+        ("rule:WEB/permission", "ORC"),
+        ("rule:WEB/permission", "WEB"),
+    ] {
+        bench.refused(&retire(key, room), "cannot be retired");
+    }
+    assert!(
+        bench
+            .succeeds_lines(&["me", "--as", "WEB"])
+            .contains("say moo")
+    );
+    let gone = id_of(&bench.succeeds(&retire("rule:WEB/old", "WEB")));
+    let card = bench.succeeds_lines(&["me", "--as", "WEB"]);
+    assert!(!card.contains("rule:WEB/old"), "{card}");
+    for words in ["moo", "habit", "not true now", "WEB/old"] {
+        let found = bench.succeeds_lines(&["find", words]);
+        assert!(found.starts_with("nothing has all"), "{words}: {found}");
+    }
+    let listed = bench.succeeds_lines(&["ls", "home/rule"]);
+    assert_eq!(listed.lines().count(), 2, "{listed}");
+    let tree = bench.succeeds_lines(&["ls", "home"]);
+    assert!(tree.contains("rule/  1"), "{tree}");
+    let shown = bench.succeeds_lines(&["get", "rule:WEB/old"]);
+    assert!(
+        shown.starts_with(&format!("{gone}  2"))
+            && shown.contains("  WEB  retire  home/rule")
+            && shown.contains("\nretired; cotx set brings it back")
+            && shown.ends_with("why: not true now"),
+        "{shown}"
+    );
+    let before = bench.succeeds_lines(&["get", &old]);
+    assert!(before.contains(&format!("replaced by {gone}")), "{before}");
+    bench.refused(&retire("rule:WEB/old", "WEB"), "already retired");
+    set(&bench, "rule:WEB/old", "Old habit", "say moo again");
+    assert!(
+        bench
+            .succeeds_lines(&["me", "--as", "WEB"])
+            .contains("say moo again")
+    );
+    assert!(
+        bench
+            .succeeds_lines(&["find", "moo"])
+            .starts_with("1 found")
     );
 }
