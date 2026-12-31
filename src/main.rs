@@ -23,7 +23,7 @@ cotx get <id|key> [--all]
 cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx me --as <room>
-cotx help
+cotx help [command]  (also -h, --help)
 keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one"#
 );
 
@@ -74,7 +74,7 @@ fn shape(name: &str) -> Option<Shape> {
         "ls" => (&["--in", "--kind", "--room", "--page"], &["--old"], 0, 1),
         "find" => (&["--in", "--kind", "--room", "--page"], &["--old"], 1, 1),
         "me" => (&["--as"], &[], 0, 0),
-        "help" => (&[], &[], 0, 0),
+        "help" => (&[], &[], 0, 1),
         "init" => (&[], &[], 0, usize::MAX),
         "skills" => (&["--name"], &[], 1, 1),
         "hooks" => (&[], &["--restore", "--leave"], 0, 0),
@@ -105,6 +105,21 @@ fn main() -> ExitCode {
     }
 }
 
+fn help(name: &str) -> Result<String> {
+    if name.is_empty() {
+        return Ok(HELP.to_string());
+    }
+    let form = HELP.lines().find(|line| {
+        line.strip_prefix("cotx ")
+            .and_then(|rest| rest.split(' ').next())
+            .is_some_and(|names| names.split('|').any(|one| one == name))
+    });
+    match form {
+        Some(form) if shape(name).is_some() => Ok(form.to_string()),
+        _ => refuse(format!("unknown command {name}; see cotx help")),
+    }
+}
+
 fn run(raw: Vec<OsString>) -> Result<String> {
     let mut words = Vec::with_capacity(raw.len());
     for word in raw {
@@ -131,7 +146,7 @@ fn run(raw: Vec<OsString>) -> Result<String> {
     }
     let mut line = read(&words)?;
     if line.name == "help" {
-        return Ok(HELP.to_string());
+        return help(line.first());
     }
     let file = ledger_file()?;
     if line.name == "init" {
@@ -240,6 +255,8 @@ fn read(words: &[String]) -> Result<Line> {
     let Some((name, rest)) = words.split_first() else {
         return refuse("no command; see cotx help");
     };
+    let asks = |word: &str| word == "-h" || word == "--help";
+    let name = if asks(name) { "help" } else { name.as_str() };
     let Some(shape) = shape(name) else {
         return refuse(format!("unknown command {name}; see cotx help"));
     };
@@ -247,6 +264,17 @@ fn read(words: &[String]) -> Result<Line> {
     let mut plain = Vec::new();
     let mut rest = rest.iter();
     while let Some(word) = rest.next() {
+        if asks(word) {
+            return Ok(Line {
+                name: "help".into(),
+                options: HashMap::new(),
+                plain: if name == "help" {
+                    plain
+                } else {
+                    vec![name.into()]
+                },
+            });
+        }
         if !word.starts_with("--") {
             plain.push(word.clone());
             continue;
@@ -274,7 +302,7 @@ fn read(words: &[String]) -> Result<Line> {
         ));
     }
     Ok(Line {
-        name: name.clone(),
+        name: name.into(),
         options,
         plain,
     })

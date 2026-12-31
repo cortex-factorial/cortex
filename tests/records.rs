@@ -173,7 +173,38 @@ fn help_lists_every_command_briefly() {
     ] {
         assert!(help.contains(word), "{word}");
     }
-    bench.refused(&["help", "x"], "unexpected argument x");
+    bench.refused(&["help", "x"], "unknown command x");
+}
+
+#[test]
+fn help_is_given_for_h_and_for_one_command() {
+    let bench = Bench::new();
+    let help = bench.succeeds_lines(&["help"]);
+    for args in [["-h"], ["--help"]] {
+        assert_eq!(bench.succeeds_lines(&args), help);
+    }
+    for args in [
+        &["find", "--help"][..],
+        &["find", "words", "-h"],
+        &["help", "find"],
+    ] {
+        let one = bench.succeeds_lines(args);
+        assert!(
+            one.starts_with("cotx find ") && one.lines().count() == 1,
+            "{args:?}: {one}"
+        );
+    }
+    let moved = bench.succeeds_lines(&["reject", "--help"]);
+    assert!(
+        moved.starts_with("cotx deliver|check|reject|cancel "),
+        "{moved}"
+    );
+    assert_eq!(moved.lines().count(), 1, "{moved}");
+    let before = bench.rows();
+    bench.succeeds_lines(&["log", "--as", "WEB", "--help"]);
+    assert_eq!(bench.rows(), before);
+    bench.refused(&["nothing", "--help"], "unknown command nothing");
+    bench.refused(&["help", "nothing"], "unknown command nothing");
 }
 
 #[test]

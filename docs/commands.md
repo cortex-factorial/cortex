@@ -318,10 +318,10 @@ Answer in five lines at most.
 ## help
 
 ```
-cotx help
+cotx help [command]
 ```
 
-Prints the forms. `cotx` with no argument does the same.
+Prints the forms. `cotx` with no argument, `cotx -h` and `cotx --help` do the same. With a command, as in `cotx help find` or `cotx find --help`, only its form is printed.
 
 ```
 > cotx help
@@ -339,7 +339,7 @@ cotx get <id|key> [--all]
 cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx me --as <room>
-cotx help
+cotx help [command]  (also -h, --help)
 keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one
 ```
 
@@ -365,7 +365,7 @@ A refused command writes nothing, prints one line and exits with code 1.
 | `cotx get 99999` | `refused: no row or key 99999; try cotx find or cotx ls` | Look for the number with `cotx find` or `cotx ls`. |
 | `cotx accept abc --as ORC` | `refused: abc is not a ticket id; give a number` | Give the number that `issue` printed. |
 | `cotx me` | `refused: missing or blank: --as; name your room` | Add `--as <room>`. |
-| `cotx --help` | `refused: unknown command --help; see cotx help` | Use `cotx help`. |
+| `cotx --version` | `refused: unknown command --version; see cotx help` | `cotx help` shows the version in its first line. |
 | `cotx init nothing` | `refused: no praxis or department nothing; cotx init lists them` | Run `cotx init` to see the names. |
 | `cotx log --as ORC ...` in the chat of MAG | `refused: this chat is MAG, not ORC` | A chat acts only as its own room. Send a ticket to the other room. |
 | `cotx ls` with a wrong `COTX_DB` | `refused: no ledger at C:/Users/you/none.db; point COTX_DB at your ledger` | Point `COTX_DB` at your ledger, or remove the variable. |

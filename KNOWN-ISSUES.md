@@ -32,7 +32,7 @@
 
 - The body of `set` goes on the command line, so it is limited by Windows to about 32,000 characters for the whole command.
 - The room card printed at chat start is cut at 9,900 characters.
-- `cotx --help` and `cotx --version` are refused. Use `cotx help`.
+- `cotx --version` is refused. `cotx help` shows the version.
 
 ## Files
 
