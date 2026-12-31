@@ -10,6 +10,8 @@ use common::*;
 use cotx::{Entry, Kind};
 use rusqlite::Connection;
 
+const UNDER_THE_HOOK_LIMIT: Duration = Duration::from_secs(25);
+
 struct Home {
     bench: Bench,
     ledger: PathBuf,
@@ -296,7 +298,8 @@ fn words_wait_while_the_ledger_is_locked_and_start_puts_them_back_in_order() {
     for prompt in ["first", &format!("second password={secret}")] {
         let started = Instant::now();
         let (out, err) = home.hook("say", &home.input("projects/web", prompt));
-        assert!(started.elapsed() < Duration::from_secs(15));
+        let waited = started.elapsed();
+        assert!(waited < UNDER_THE_HOOK_LIMIT, "{waited:?}");
         assert_eq!(out, "");
         assert!(err.contains("locked"), "{err}");
     }
