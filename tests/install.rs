@@ -407,7 +407,7 @@ fn software_alone_brings_core_orc_rooms_settings_and_skills() {
         "SWL: Software lead",
         "parent: ORC",
         "does not: Repairs",
-        "\nrule:index  Open only",
+        "\nrule:index  One call reads a step: cotx get <ticket> flow:<ROOM>/<name> skill:<ROOM>/<name>",
         "\nrule:SWL/ticket  ",
         "\nrule:SWL/permission  may: ",
         "\nrule:SWL/tools  ",
@@ -716,6 +716,8 @@ fn no_shipped_text_sends_a_room_to_a_skill_file_or_to_a_card_it_has() {
     assert!(guide.contains("do not run `cotx me` again"), "{guide}");
     assert!(guide.contains("cotx get skill:<ROOM>/<name>"), "{guide}");
     assert!(guide.contains("needs no manual"), "{guide}");
+    let one = "cotx get <ticket> flow:<ROOM>/<name> skill:<ROOM>/<name> rule:check rule:tickets";
+    assert!(guide.contains(one), "{guide}");
     let old: i64 = home
         .sql()
         .query_row(

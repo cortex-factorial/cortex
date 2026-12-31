@@ -56,7 +56,7 @@ A room acts only when its chat is woken. `cotx` itself opens and wakes nothing. 
 4. Its skills: name and a short description. A set you added later is one line.
 5. Rules: its own in full; shared ones, and in a child room those written for its lead, as one short line.
 
-The rest is read with `cotx get <key> ...`, several keys in one call. For a skill, `cotx get skill:<ROOM>/<name>` prints its whole file and the folder where its other files lie, so a chat stays in its own folder. Skills are not put in `.claude\skills`: Claude Code would then add the name and description of every one of them to every chat.
+The rest is read with `cotx get <key> ...`, several keys in one call; the home's `CLAUDE.md` and the shared rule `index` tell a room to read a step that way. For a skill, `cotx get skill:<ROOM>/<name>` prints its whole file and the folder where its other files lie, so a chat stays in its own folder. Skills are not put in `.claude\skills`: Claude Code would then add the name and description of every one of them to every chat.
 
 ## The two hooks
 
