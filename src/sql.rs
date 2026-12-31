@@ -103,6 +103,11 @@ pub const OLDER_OF_KEY: &str = "SELECT count(*), max(id) FROM log WHERE key = ?1
 
 pub const NEWER_OF_KEY: &str = "SELECT max(id) FROM log WHERE key = ?1 AND id > ?2";
 
+pub const SAID_AFTER: &str = "
+SELECT count(*) FROM log
+WHERE kind = 'said' AND id > ?1 AND id < (SELECT max(id) FROM log WHERE kind = 'said')
+";
+
 pub const BRANCHES: &str = concat!(
     "SELECT substr(rest, 1, instr(rest || '/', '/') - 1) AS part, count(*)
      FROM (SELECT substr(path, ?1) AS rest FROM log

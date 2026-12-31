@@ -89,6 +89,19 @@ fn replaced(ledger: &Connection, row: &Row) -> Result<String> {
     Ok(newer.map_or_else(String::new, |newer| format!("  (replaced by {newer})")))
 }
 
+fn later_words(ledger: &Connection, row: &Row) -> Result<String> {
+    if row.kind != "said" {
+        return Ok(String::new());
+    }
+    let count: i64 = ledger.query_row(sql::SAID_AFTER, [row.id], |row| row.get(0))?;
+    let many = if count == 1 { "" } else { "s" };
+    Ok(if count == 0 {
+        String::new()
+    } else {
+        format!("  (raw words; {count} later message{many} may change them: cotx find --kind said)")
+    })
+}
+
 fn long(out: &mut String, label: &str, text: &str, id: i64, all: bool) {
     if text.is_empty() {
         return;
@@ -148,6 +161,7 @@ fn one(ledger: &Connection, what: &str, all: bool) -> Result<String> {
     if !found.title.is_empty() {
         let _ = write!(out, "\n{}", found.title);
     }
+    out.push_str(&later_words(ledger, &found)?);
     let retired = found.kind == RETIRE;
     if let Some(key) = &found.key {
         let _ = write!(out, "\nkey: {key}");
@@ -403,6 +417,7 @@ pub fn find(
         };
         let _ = write!(out, "\n{}  [{}]", headline(&hit), hit.path);
         out.push_str(&replaced(ledger, &hit)?);
+        out.push_str(&later_words(ledger, &hit)?);
         if !near && place < SHOWN_WHOLE {
             let uat = hit.uat.map(|uat| format!("uat: {uat}\n"));
             let text = uat.unwrap_or_default() + &hit.body;

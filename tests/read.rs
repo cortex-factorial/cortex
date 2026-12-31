@@ -497,3 +497,28 @@ fn find_lists_newest_first_without_words_when_a_filter_is_given() {
         bench.refused(bad, "no words to find");
     }
 }
+
+#[test]
+fn typed_words_found_later_say_that_newer_messages_exist() {
+    let bench = Bench::new();
+    let mut ledger = cotx::open(&bench.db).unwrap();
+    let mut say = |words: &str| {
+        let page = Page {
+            room: "WEB",
+            path: "projects/web",
+            title: words,
+            body: words,
+        };
+        cotx::log(&mut ledger, cotx::Note::Said, &page).unwrap()
+    };
+    let first = say("return the costume by six").to_string();
+    say("returns are fine until eight now");
+    say("what time is the return");
+    let note = "raw words; 1 later message may change them: cotx find --kind said";
+    for args in [["find", "costume"], ["get", &first]] {
+        let out = bench.succeeds_lines(&args);
+        assert!(out.contains(note), "{out}");
+    }
+    let newest = bench.succeeds_lines(&["find", "what time is"]);
+    assert!(!newest.contains("raw words"), "{newest}");
+}
