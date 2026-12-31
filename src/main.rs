@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use cotx::{Draft, Error, Issued, Move, Note, Page, Result, refuse};
+use cotx::{Draft, Error, Filter, Issued, Move, Note, Page, Result, refuse};
 
 const HELP: &str = concat!(
     "cotx ",
@@ -20,8 +20,8 @@ cotx wait <id> --as <room> --saw "<question to the owner>"
 cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
 cotx set <key> --as <room> --in <path> --title T [--body B]
 cotx get <id|key> [--all]
-cotx ls [path] [--old] [--page N]
-cotx find "<words>" [--in <path>] [--old] [--page N]
+cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
+cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx me --as <room>
 cotx help
 keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one"#
@@ -71,8 +71,8 @@ fn shape(name: &str) -> Option<Shape> {
         "log" => (&["--as", "--in", "--kind", "--title", "--body"], &[], 0, 0),
         "set" => (&["--as", "--in", "--title", "--body"], &[], 1, 1),
         "get" => (&[], &["--all"], 1, 1),
-        "ls" => (&["--page"], &["--old"], 0, 1),
-        "find" => (&["--in", "--page"], &["--old"], 1, 1),
+        "ls" => (&["--in", "--kind", "--room", "--page"], &["--old"], 0, 1),
+        "find" => (&["--in", "--kind", "--room", "--page"], &["--old"], 1, 1),
         "me" => (&["--as"], &[], 0, 0),
         "help" => (&[], &[], 0, 0),
         "init" => (&[], &[], 0, usize::MAX),
@@ -188,18 +188,20 @@ fn run(raw: Vec<OsString>) -> Result<String> {
             Ok(format!("{id} set {key}"))
         }
         "get" => cotx::get(&ledger, line.first(), line.options.contains_key("--all")),
-        "ls" => cotx::ls(
-            &ledger,
-            line.first(),
-            line.page()?,
-            line.options.contains_key("--old"),
-        ),
+        "ls" => {
+            let path = match (line.plain.first(), line.options.get("--in")) {
+                (Some(_), Some(_)) => return refuse("give a path or --in, not both"),
+                (Some(path), None) | (None, Some(path)) => path,
+                (None, None) => "",
+            };
+            cotx::ls(&ledger, path, line.page()?, filter(&line))
+        }
         "find" => cotx::find(
             &ledger,
             line.first(),
             line.option("--in"),
             line.page()?,
-            line.options.contains_key("--old"),
+            filter(&line),
         ),
         "me" => cotx::me(&ledger, room),
         name => {
@@ -213,6 +215,15 @@ fn run(raw: Vec<OsString>) -> Result<String> {
             cotx::step(&mut ledger, step, id, room, line.option("--saw"))?;
             Ok(format!("{id} {} by {room}", step.rule().done))
         }
+    }
+}
+
+fn filter(line: &Line) -> Filter<'_> {
+    let given = |name: &str| line.options.get(name).map(String::as_str);
+    Filter {
+        kind: given("--kind"),
+        room: given("--room"),
+        old: line.options.contains_key("--old"),
     }
 }
 

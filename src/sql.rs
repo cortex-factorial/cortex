@@ -62,6 +62,7 @@ pub const NEWEST_OF_KEY: &str = rows!("WHERE key = ?1 ORDER BY id DESC LIMIT 1")
 pub const ROWS_AT: &str = rows!(
     "AS l WHERE of IS NULL AND path = ?1
      AND (?4 OR key IS NULL OR id = (SELECT max(id) FROM log WHERE key = l.key))
+     AND (?5 = '' OR kind = ?5) AND (?6 = '' OR room = ?6)
      ORDER BY id DESC LIMIT ?2 OFFSET ?3"
 );
 
@@ -95,6 +96,7 @@ FROM (
   SELECT substr(path, ?1) AS rest FROM log AS l
   WHERE of IS NULL AND path >= ?2 AND path < ?3
     AND (?4 OR key IS NULL OR id = (SELECT max(id) FROM log WHERE key = l.key))
+    AND (?5 = '' OR kind = ?5) AND (?6 = '' OR room = ?6)
 )
 GROUP BY part ORDER BY part
 ";
@@ -260,6 +262,7 @@ pub fn find(with_index: bool, short_words: usize, every: bool, old: bool) -> Str
         "SELECT l.id, l.kind FROM log AS l WHERE ?1 = ''"
     });
     query.push_str(" AND (?2 = '' OR l.path = ?2 OR (l.path >= ?2 || '/' AND l.path < ?2 || '0'))");
+    query.push_str(" AND (?3 = '' OR l.kind = ?3) AND (?4 = '' OR l.room = ?4)");
     if !old {
         query.push_str(&format!(" AND NOT {replaced}"));
     }
@@ -267,7 +270,7 @@ pub fn find(with_index: bool, short_words: usize, every: bool, old: bool) -> Str
         .map(|number| {
             format!(
                 "(instr(lower(concat_ws(' ', l.title, l.body, l.path, l.uat, l.key)), lower(?{})) > 0)",
-                number + 3
+                number + 5
             )
         })
         .collect();

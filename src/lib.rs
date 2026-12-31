@@ -16,7 +16,7 @@ pub use hook::{hook, room_of};
 pub use install::{hooks, init};
 pub use mask::mask;
 pub use moves::{Move, Rule, State, Who};
-pub use read::{find, get, ls, me};
+pub use read::{Filter, find, get, ls, me};
 pub use skill::skills;
 pub use store::{create, open};
 

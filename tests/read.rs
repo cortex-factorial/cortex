@@ -189,6 +189,54 @@ fn a_replaced_text_is_shown_only_when_asked() {
 }
 
 #[test]
+fn find_and_ls_narrow_by_kind_and_room() {
+    let bench = Bench::new();
+    note(&bench, "fact", "a/b", "menu fact", "");
+    note(&bench, "decision", "a", "menu choice", "");
+    bench.succeeds(&[
+        "log", "--as", "API", "--in", "a", "--kind", "fact", "--title", "menu api",
+    ]);
+    let shown = |args: &[&str]| bench.succeeds_lines(args);
+    let found = shown(&["find", "menu", "--kind", "fact"]);
+    assert!(
+        found.starts_with("2 found") && !found.contains("choice"),
+        "{found}"
+    );
+    let found = shown(&["find", "menu", "--kind", "fact", "--room", "API"]);
+    assert!(
+        found.starts_with("1 found") && found.contains("menu api"),
+        "{found}"
+    );
+    let near = shown(&["find", "menu absent", "--room", "API"]);
+    assert!(
+        near.contains("near matches") && !near.contains("menu fact"),
+        "{near}"
+    );
+    let none = shown(&["find", "choice", "--kind", "fact", "--room", "API"]);
+    assert!(none.contains("no --kind, no --room"), "{none}");
+    assert_eq!(shown(&["ls", "--kind", "decision"]), "the ledger\n  a/  1");
+    let listed = shown(&["ls", "a", "--room", "API"]);
+    assert_eq!(listed.lines().count(), 2, "{listed}");
+    assert!(listed.ends_with("menu api"), "{listed}");
+    assert_eq!(shown(&["ls", "--in", "a/b"]), shown(&["ls", "a/b"]));
+    for number in 0..13 {
+        note(&bench, "incident", "c", &format!("row {number}"), "");
+    }
+    let page = shown(&["ls", "--in", "c", "--kind", "incident", "--room", "WEB"]);
+    assert!(
+        page.ends_with("more: cotx ls c --kind incident --room WEB --page 2"),
+        "{page}"
+    );
+    bench.refused(&["ls", "a", "--in", "a"], "a path or --in, not both");
+    bench.refused(
+        &["find", "menu", "--kind", "note"],
+        "--kind note is not one; use decision",
+    );
+    bench.refused(&["ls", "--kind", " "], "--kind");
+    bench.refused(&["ls", "--room", " "], "missing or blank: --room");
+}
+
+#[test]
 fn me_shows_the_room_its_keys_and_only_its_turns() {
     let bench = Bench::new();
     bench.succeeds(&[

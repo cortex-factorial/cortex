@@ -249,10 +249,10 @@ Writes down something that is not an order.
 ## find
 
 ```
-cotx find "<words>" [--in <path>] [--old] [--page N]
+cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
 ```
 
-Keyword search: a row must hold all the words. Decisions come first among the first hits. When no row holds them all, rows holding some of them are listed instead, best first, under the line `near matches`; they show no text, open one with `cotx get`. Five rows are shown a page; a last line says how many more there are and how to see them. Only the newest text of a key is searched; `--old` adds the replaced ones, after the current rows.
+Keyword search: a row must hold all the words. Decisions come first among the first hits. When no row holds them all, rows holding some of them are listed instead, best first, under the line `near matches`; they show no text, open one with `cotx get`. Five rows are shown a page; a last line says how many more there are and how to see them. Only the newest text of a key is searched; `--old` adds the replaced ones, after the current rows. `--kind` keeps one kind of row (decision, fact, incident, said, set, issue, accept, deliver, wait, check, reject, cancel) and `--room` the rows one room wrote.
 
 ```
 > cotx find "hyphenated words"
@@ -273,10 +273,10 @@ uat: node count.js sample.txt prints 12
 ## ls
 
 ```
-cotx ls [path] [--old] [--page N]
+cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
 ```
 
-Walks the ledger by path. A replaced text of a key is not listed or counted; `--old` shows it, marked with the number that replaced it.
+Walks the ledger by path. A replaced text of a key is not listed or counted; `--old` shows it, marked with the number that replaced it. `--kind` and `--room` filter the rows and the counts, as in `find`; `--in <path>` is another way to write the path.
 
 ```
 > cotx ls
@@ -336,8 +336,8 @@ cotx wait <id> --as <room> --saw "<question to the owner>"
 cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
 cotx set <key> --as <room> --in <path> --title T [--body B]
 cotx get <id|key> [--all]
-cotx ls [path] [--old] [--page N]
-cotx find "<words>" [--in <path>] [--old] [--page N]
+cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
+cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx me --as <room>
 cotx help
 keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one
