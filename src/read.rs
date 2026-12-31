@@ -47,6 +47,15 @@ fn headline(row: &Row) -> String {
     format!("{}  {day}  {}  {}", row.id, row.kind, one_line(words))
 }
 
+fn replaced(ledger: &Connection, row: &Row) -> Result<String> {
+    let Some(key) = &row.key else {
+        return Ok(String::new());
+    };
+    let newer: Option<i64> =
+        ledger.query_row(sql::NEWER_OF_KEY, params![key, row.id], |row| row.get(0))?;
+    Ok(newer.map_or_else(String::new, |newer| format!("  (replaced by {newer})")))
+}
+
 fn long(out: &mut String, label: &str, text: &str, id: i64, all: bool) {
     if text.is_empty() {
         return;
@@ -123,7 +132,7 @@ pub fn get(ledger: &Connection, what: &str, all: bool) -> Result<String> {
     Ok(out)
 }
 
-pub fn ls(ledger: &Connection, path: &str, page: usize) -> Result<String> {
+pub fn ls(ledger: &Connection, path: &str, page: usize, old: bool) -> Result<String> {
     let path = path.trim_end_matches('/');
     let (skip, low, high) = if path.is_empty() {
         (1, String::new(), char::MAX.to_string())
@@ -136,7 +145,7 @@ pub fn ls(ledger: &Connection, path: &str, page: usize) -> Result<String> {
     };
     let branches = ledger
         .prepare(sql::BRANCHES)?
-        .query_map(params![skip as i64, low, high], |row| {
+        .query_map(params![skip as i64, low, high, old], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -152,15 +161,12 @@ pub fn ls(ledger: &Connection, path: &str, page: usize) -> Result<String> {
     let mut rows = ledger.prepare(sql::ROWS_AT)?;
     let offset = i64::try_from(offset).unwrap_or(i64::MAX);
     let found = rows
-        .query_map(params![path, room_left as i64 + 1, offset], Row::from)?
+        .query_map(params![path, room_left as i64 + 1, offset, old], Row::from)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let more = branches.len() > start.saturating_add(LS_PAGE) || found.len() > room_left;
-    lines.extend(
-        found
-            .iter()
-            .take(room_left)
-            .map(|row| format!("  {}", headline(row))),
-    );
+    for row in found.iter().take(room_left) {
+        lines.push(format!("  {}{}", headline(row), replaced(ledger, row)?));
+    }
     let name = if path.is_empty() { "the ledger" } else { path };
     if lines.is_empty() {
         return Ok(format!(
@@ -168,12 +174,19 @@ pub fn ls(ledger: &Connection, path: &str, page: usize) -> Result<String> {
         ));
     }
     if more {
-        lines.push(format!("more: cotx ls {path} --page {}", page + 1));
+        let asked = if old { " --old" } else { "" };
+        lines.push(format!("more: cotx ls {path}{asked} --page {}", page + 1));
     }
     Ok(format!("{name}\n{}", lines.join("\n")))
 }
 
-pub fn find(ledger: &Connection, words: &str, under: &str, page: usize) -> Result<String> {
+pub fn find(
+    ledger: &Connection,
+    words: &str,
+    under: &str,
+    page: usize,
+    old: bool,
+) -> Result<String> {
     let (long_words, short_words): (Vec<&str>, Vec<&str>) = words
         .split_whitespace()
         .partition(|word| word.chars().count() >= 3);
@@ -181,19 +194,27 @@ pub fn find(ledger: &Connection, words: &str, under: &str, page: usize) -> Resul
         return refuse("no words to find; write cotx find \"<words>\"");
     }
     let under = under.trim_end_matches('/');
-    let mut hits = search(ledger, &long_words, &short_words, under, true)?;
+    let mut hits = search(ledger, &long_words, &short_words, under, true, old)?;
     let near = hits.is_empty() && long_words.len() + short_words.len() > 1;
     if near {
-        hits = search(ledger, &long_words, &short_words, under, false)?;
+        hits = search(ledger, &long_words, &short_words, under, false, old)?;
     } else {
         let good = hits.len().min(GOOD_HITS);
         hits[..good].sort_by_key(|(_, decision)| !decision);
     }
+    let older = (hits.is_empty() || near)
+        && !old
+        && !search(ledger, &long_words, &short_words, under, true, true)?.is_empty();
+    let older = if older {
+        "\nan older text of a key has them all: add --old"
+    } else {
+        ""
+    };
     let start = page.saturating_sub(1).saturating_mul(FIND_PAGE);
     if hits.is_empty() {
         let wider = if under.is_empty() { "" } else { ", no --in" };
         return Ok(format!(
-            "nothing has all of: {words}; try fewer words, another language{wider}, or cotx ls"
+            "nothing has all of: {words}; try fewer words, another language{wider}, or cotx ls{older}"
         ));
     }
     if start >= hits.len() {
@@ -203,7 +224,9 @@ pub fn find(ledger: &Connection, words: &str, under: &str, page: usize) -> Resul
         ));
     }
     let mut out = if near {
-        format!("nothing has all of: {words}\nnear matches, each holds only some of the words:")
+        format!(
+            "nothing has all of: {words}{older}\nnear matches, each holds only some of the words:"
+        )
     } else {
         format!("{} found", hits.len())
     };
@@ -212,6 +235,7 @@ pub fn find(ledger: &Connection, words: &str, under: &str, page: usize) -> Resul
             continue;
         };
         let _ = write!(out, "\n{}  [{}]", headline(&hit), hit.path);
+        out.push_str(&replaced(ledger, &hit)?);
         if !near && place < SHOWN_WHOLE {
             let uat = hit.uat.map(|uat| format!("uat: {uat}\n"));
             let text = uat.unwrap_or_default() + &hit.body;
@@ -239,6 +263,7 @@ fn search(
     short_words: &[&str],
     under: &str,
     every: bool,
+    old: bool,
 ) -> Result<Vec<Hit>> {
     let wanted: Vec<String> = long_words
         .iter()
@@ -249,13 +274,18 @@ fn search(
         .into_iter()
         .chain(short_words.iter().copied());
     let hits = ledger
-        .prepare(&sql::find(!long_words.is_empty(), short_words.len(), every))?
+        .prepare(&sql::find(
+            !long_words.is_empty(),
+            short_words.len(),
+            every,
+            old,
+        ))?
         .query_map(params_from_iter(values), |row| {
             Ok((row.get(0)?, row.get::<_, String>(1)? == "decision"))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     if hits.is_empty() && !every && !long_words.is_empty() && !short_words.is_empty() {
-        return search(ledger, &[], short_words, under, every);
+        return search(ledger, &[], short_words, under, every, old);
     }
     Ok(hits)
 }

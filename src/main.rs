@@ -20,8 +20,8 @@ cotx wait <id> --as <room> --saw "<question to the owner>"
 cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
 cotx set <key> --as <room> --in <path> --title T [--body B]
 cotx get <id|key> [--all]
-cotx ls [path] [--page N]
-cotx find "<words>" [--in <path>] [--page N]
+cotx ls [path] [--old] [--page N]
+cotx find "<words>" [--in <path>] [--old] [--page N]
 cotx me --as <room>
 cotx help
 keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one"#
@@ -71,8 +71,8 @@ fn shape(name: &str) -> Option<Shape> {
         "log" => (&["--as", "--in", "--kind", "--title", "--body"], &[], 0, 0),
         "set" => (&["--as", "--in", "--title", "--body"], &[], 1, 1),
         "get" => (&[], &["--all"], 1, 1),
-        "ls" => (&["--page"], &[], 0, 1),
-        "find" => (&["--in", "--page"], &[], 1, 1),
+        "ls" => (&["--page"], &["--old"], 0, 1),
+        "find" => (&["--in", "--page"], &["--old"], 1, 1),
         "me" => (&["--as"], &[], 0, 0),
         "help" => (&[], &[], 0, 0),
         "init" => (&[], &[], 0, usize::MAX),
@@ -188,8 +188,19 @@ fn run(raw: Vec<OsString>) -> Result<String> {
             Ok(format!("{id} set {key}"))
         }
         "get" => cotx::get(&ledger, line.first(), line.options.contains_key("--all")),
-        "ls" => cotx::ls(&ledger, line.first(), line.page()?),
-        "find" => cotx::find(&ledger, line.first(), line.option("--in"), line.page()?),
+        "ls" => cotx::ls(
+            &ledger,
+            line.first(),
+            line.page()?,
+            line.options.contains_key("--old"),
+        ),
+        "find" => cotx::find(
+            &ledger,
+            line.first(),
+            line.option("--in"),
+            line.page()?,
+            line.options.contains_key("--old"),
+        ),
         "me" => cotx::me(&ledger, room),
         name => {
             let Some(step) = Move::named(name) else {

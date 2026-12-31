@@ -155,6 +155,40 @@ fn find_offers_near_matches_under_a_label_when_no_row_holds_all() {
 }
 
 #[test]
+fn a_replaced_text_is_shown_only_when_asked() {
+    let bench = Bench::new();
+    let old = id_of(&set(&bench, "rule:tone", "friday release", "evening"));
+    let new = id_of(&set(&bench, "rule:tone", "tuesday release", "morning"));
+    for args in [["find", "release"], ["ls", "home/rule"]] {
+        let out = bench.succeeds_lines(&args);
+        assert!(out.contains("tuesday") && !out.contains("friday"), "{out}");
+        let all = bench.succeeds_lines(&[args[0], args[1], "--old"]);
+        let at = |word: &str| all.find(word).unwrap_or_else(|| panic!("{word}: {all}"));
+        assert!(at("tuesday") < at("friday"), "{all}");
+        let line = all
+            .lines()
+            .find(|line| line.trim_start().starts_with(&format!("{old}  ")));
+        assert!(
+            line.unwrap().ends_with(&format!("(replaced by {new})")),
+            "{all}"
+        );
+        assert_eq!(all.matches("replaced by").count(), 1, "{all}");
+    }
+    assert!(bench.succeeds_lines(&["ls", "home"]).contains("rule/  1"));
+    assert!(
+        bench
+            .succeeds_lines(&["ls", "home", "--old"])
+            .contains("rule/  2")
+    );
+    let gone = bench.succeeds_lines(&["find", "friday evening"]);
+    assert!(gone.starts_with("nothing has all of") && !gone.contains("friday release"));
+    assert!(
+        gone.contains("an older text of a key has them all: add --old"),
+        "{gone}"
+    );
+}
+
+#[test]
 fn me_shows_the_room_its_keys_and_only_its_turns() {
     let bench = Bench::new();
     bench.succeeds(&[

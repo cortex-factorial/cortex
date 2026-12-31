@@ -59,8 +59,11 @@ macro_rules! rows {
 pub const ROW: &str = rows!("WHERE id = ?1");
 pub const STEPS: &str = rows!("WHERE of = ?1 ORDER BY id");
 pub const NEWEST_OF_KEY: &str = rows!("WHERE key = ?1 ORDER BY id DESC LIMIT 1");
-pub const ROWS_AT: &str =
-    rows!("WHERE of IS NULL AND path = ?1 ORDER BY id DESC LIMIT ?2 OFFSET ?3");
+pub const ROWS_AT: &str = rows!(
+    "AS l WHERE of IS NULL AND path = ?1
+     AND (?4 OR key IS NULL OR id = (SELECT max(id) FROM log WHERE key = l.key))
+     ORDER BY id DESC LIMIT ?2 OFFSET ?3"
+);
 
 pub const NEWEST_STEP: &str = "SELECT kind FROM log WHERE of = ?1 ORDER BY id DESC LIMIT 1";
 
@@ -88,7 +91,11 @@ pub const NEWER_OF_KEY: &str = "SELECT max(id) FROM log WHERE key = ?1 AND id > 
 
 pub const BRANCHES: &str = "
 SELECT substr(rest, 1, instr(rest || '/', '/') - 1) AS part, count(*)
-FROM (SELECT substr(path, ?1) AS rest FROM log WHERE of IS NULL AND path >= ?2 AND path < ?3)
+FROM (
+  SELECT substr(path, ?1) AS rest FROM log AS l
+  WHERE of IS NULL AND path >= ?2 AND path < ?3
+    AND (?4 OR key IS NULL OR id = (SELECT max(id) FROM log WHERE key = l.key))
+)
 GROUP BY part ORDER BY part
 ";
 
@@ -245,16 +252,17 @@ pub const IS_BACKUP: &str = "SELECT ?1 GLOB 'ledger-[0-9][0-9][0-9][0-9]-[0-9][0
 
 pub const BACKUP: &str = "VACUUM INTO ?1";
 
-pub fn find(with_index: bool, short_words: usize, every: bool) -> String {
+pub fn find(with_index: bool, short_words: usize, every: bool, old: bool) -> String {
+    let replaced = "(l.key IS NOT NULL AND l.id < (SELECT max(id) FROM log WHERE key = l.key))";
     let mut query = String::from(if with_index {
         "SELECT l.id, l.kind FROM word JOIN log AS l ON l.id = word.rowid WHERE word MATCH ?1"
     } else {
         "SELECT l.id, l.kind FROM log AS l WHERE ?1 = ''"
     });
-    query.push_str(
-        " AND (?2 = '' OR l.path = ?2 OR (l.path >= ?2 || '/' AND l.path < ?2 || '0'))
-          AND (l.key IS NULL OR l.id = (SELECT max(id) FROM log WHERE key = l.key))",
-    );
+    query.push_str(" AND (?2 = '' OR l.path = ?2 OR (l.path >= ?2 || '/' AND l.path < ?2 || '0'))");
+    if !old {
+        query.push_str(&format!(" AND NOT {replaced}"));
+    }
     let held: Vec<String> = (0..short_words)
         .map(|number| {
             format!(
@@ -275,14 +283,18 @@ pub fn find(with_index: bool, short_words: usize, every: bool) -> String {
     } else {
         held.join(" + ")
     };
-    if with_index {
-        query.push_str(&format!(
-            " ORDER BY bm25(word, 10.0, 1.0, 4.0, 2.0, 4.0) * (1 + {count}), l.id DESC"
-        ));
+    let order = if with_index {
+        format!("bm25(word, 10.0, 1.0, 4.0, 2.0, 4.0) * (1 + {count}), l.id DESC")
     } else if every {
-        query.push_str(" ORDER BY l.id DESC");
+        String::from("l.id DESC")
     } else {
-        query.push_str(&format!(" ORDER BY {count} DESC, l.id DESC"));
-    }
+        format!("{count} DESC, l.id DESC")
+    };
+    let first = if old {
+        format!("{replaced}, ")
+    } else {
+        String::new()
+    };
+    query.push_str(&format!(" ORDER BY {first}{order}"));
     query
 }
