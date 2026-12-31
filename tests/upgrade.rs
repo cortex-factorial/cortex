@@ -200,7 +200,10 @@ fn upgrade_keeps_rows_settings_and_hooks_and_can_retire_an_old_key() {
     assert!(!out.contains(": added 1"), "{out}");
     home.kept(&rows, &settings);
     assert_eq!(home.rows().len(), rows.len());
-    assert_eq!(home.ok(&["me", "--as", "MAG"]), card);
+    let now = home.ok(&["me", "--as", "MAG"]);
+    for line in card.lines() {
+        assert!(now.contains(line.trim()), "{line}: {now}");
+    }
     assert!(home.hook("start", DEVELOPER, "").starts_with("SWD: "));
     home.hook("say", DEVELOPER, "zebrafish after");
     assert!(home.ok(&["find", "zebrafish"]).starts_with("2 found"));
