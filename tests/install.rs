@@ -47,7 +47,13 @@ impl Home {
     fn new() -> Home {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
-        let top = std::env::temp_dir().join(format!("cotx-init-{}-{number}", std::process::id()));
+        let temp = std::env::temp_dir();
+        let temp = if cfg!(windows) {
+            temp
+        } else {
+            temp.canonicalize().unwrap()
+        };
+        let top = temp.join(format!("cotx-init-{}-{number}", std::process::id()));
         let _ = fs::remove_dir_all(&top);
         let home = top.join("บ้าน ของ ฉัน");
         fs::create_dir_all(home.join(".cotx")).unwrap();
@@ -691,7 +697,9 @@ fn a_card_shows_the_rules_of_its_room_in_full_and_fits_the_start_hook() {
     let keys = home.keys();
     for room in keys.iter().filter_map(|key| key.strip_prefix("room:")) {
         let card = home.ok(&["me", "--as", room]);
-        let size = card.chars().count() + 5 * 130;
+        let folder = card.lines().find(|line| line.starts_with("your folder: "));
+        let folder = folder.map_or(0, |line| line.chars().count());
+        let size = card.chars().count() - folder + 100 + 5 * 130;
         assert!(size < 9_900, "{room}: {size}");
         let mine = format!("rule:{room}/");
         for key in keys.iter().filter(|key| key.starts_with(&mine)) {
