@@ -49,6 +49,6 @@
 
 ## Platforms
 
-- The tests and a release build pass on GitHub's Windows, macOS and Linux machines (`.github/workflows/ci.yml`). The installer and the install steps have only been run on Windows, and no chat has worked with Cortex on macOS or Linux.
+- The tests and a release build pass on GitHub's Windows, macOS and Linux machines (`.github/workflows/ci.yml`). The installer and the install steps have only been run on Windows, and no Claude Code chat has worked with Cortex on macOS or Linux. An earlier build was used on a Mac (Apple M1) by chats of another command-line tool, with the start card handed to them instead of the hook.
 - The project room, and each praxis (`accounting-office`, `software-house`, `web-studio`) as a whole set, have not been tried in live chats. Neither has the setup path (`fde`).
 - **`bridge-card`, `service-handoff` and `service-reply` are new.** They install and the flows name them, but no chat has worked with them on a real board or a real customer yet.

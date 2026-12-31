@@ -26,7 +26,7 @@ It is made for one owner. The ledger is one local file, there are no accounts, a
 
 ## Mac or Linux?
 
-The tests and a release build pass on GitHub's macOS and Linux machines. The installer window is for Windows; elsewhere build it with Rust and follow [Install by hand](install.md#install-by-hand). Nobody has tried those steps or a live chat there yet.
+The tests and a release build pass on GitHub's macOS and Linux machines. The installer window is for Windows; elsewhere build it with Rust and follow [Install by hand](install.md#install-by-hand). An earlier build was used on a Mac with another chat tool. Nobody has tried those steps, or a Claude Code chat, there yet.
 
 ## Is the search smart?
 
