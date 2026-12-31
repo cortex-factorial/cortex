@@ -1,12 +1,14 @@
 use std::fs;
 use std::io::{Write, read_to_string, stderr, stdin};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::read::start_card;
 use crate::{Error, Note, Page, Result, TITLE_LIMIT, log, mask, open, refuse, sql};
 use rusqlite::{Connection, OptionalExtension, params};
 
 const CARD_BUDGET: usize = 9_900;
+const STALE: Duration = Duration::from_secs(3600);
 
 pub fn hook(event: &str, ledger: &Path) -> String {
     let done = (|| {
@@ -45,7 +47,11 @@ fn start(file: &Path, folder: &str, session: &str) -> Result<String> {
     };
     let waiting = fs::read_dir(file.with_file_name("waiting")).into_iter();
     let found = waiting.flatten().filter_map(|item| Some(item.ok()?.path()));
-    let mut parked: Vec<PathBuf> = found.filter(|path| path.extension().is_none()).collect();
+    let (mut parked, drafts): (Vec<PathBuf>, Vec<PathBuf>) =
+        found.partition(|path| path.extension().is_none());
+    for draft in drafts.iter().filter(|path| stale(path)) {
+        let _ = fs::remove_file(draft);
+    }
     parked.sort();
     let put_back = parked.into_iter().try_for_each(|path| {
         let text = fs::read_to_string(&path).unwrap_or_default();
@@ -63,6 +69,12 @@ fn start(file: &Path, folder: &str, session: &str) -> Result<String> {
         }
     }
     Ok(card)
+}
+
+fn stale(path: &Path) -> bool {
+    let age = fs::metadata(path).and_then(|found| found.modified());
+    path.extension().is_some_and(|end| end == "tmp")
+        && age.is_ok_and(|at| at.elapsed().is_ok_and(|age| age > STALE))
 }
 
 fn say(file: &Path, folder: &str, words: &str, when: &str) -> Result<()> {

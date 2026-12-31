@@ -4,7 +4,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use common::*;
 use cotx::{Entry, Kind};
@@ -570,4 +570,25 @@ fn a_replaced_rule_shows_its_newest_text_and_counts_as_changed() {
         ),
         "{card}"
     );
+}
+
+#[test]
+fn a_draft_left_over_an_hour_ago_is_cleared_at_start() {
+    let home = Home::new();
+    let waiting = home.bench.folder.join(".cotx/waiting");
+    fs::create_dir(&waiting).unwrap();
+    let long_ago = SystemTime::now() - Duration::from_secs(7_200);
+    for name in ["old.tmp", "new.tmp", "old.other"] {
+        let file = fs::File::create(waiting.join(name)).unwrap();
+        if name.starts_with("old") {
+            file.set_modified(long_ago).unwrap();
+        }
+    }
+    home.start("projects/web", "s-1");
+    let left: Vec<String> = home
+        .inside("waiting")
+        .iter()
+        .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(left, ["new.tmp", "old.other"]);
 }

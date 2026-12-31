@@ -6,6 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, SystemTime};
 
 use common::{BINARY, files, text};
 use rusqlite::Connection;
@@ -280,5 +281,31 @@ fn upgrade_takes_a_body_from_a_file_into_an_old_ledger() {
         .unwrap();
     assert!(text(&output.stderr).contains("deny list covers"));
     assert_eq!(home.rows().len(), rows.len() + 1);
+    home.kept(&rows, &settings);
+}
+
+#[test]
+#[ignore]
+fn upgrade_clears_an_old_draft_and_still_stores_waiting_words() {
+    let home = Home::made_by_the_old_program();
+    let (rows, settings) = (home.rows(), home.settings());
+    home.upgrade();
+    let waiting = home.home.join(".cotx/waiting");
+    let room = home.home.join(DEVELOPER).display().to_string();
+    write(
+        &waiting.join("2026-1"),
+        &format!("{room}\n2026-01-01T00:00:00Z\nkept words"),
+    );
+    write(&waiting.join("old.tmp"), "half");
+    fs::File::options()
+        .write(true)
+        .open(waiting.join("old.tmp"))
+        .unwrap()
+        .set_modified(SystemTime::now() - Duration::from_secs(7_200))
+        .unwrap();
+    assert!(home.hook("start", DEVELOPER, "").starts_with("SWD: "));
+    assert!(files(&waiting).is_empty());
+    assert_eq!(home.rows().len(), rows.len() + 1);
+    assert!(home.rows().last().unwrap().contains("kept words"));
     home.kept(&rows, &settings);
 }
