@@ -2,7 +2,7 @@
 
 What should last goes into the Cortex ledger, never into Claude memory.
 
-- First command of every chat, before the board or any file: `cotx me --as <room>`. It says who this room is, its tickets, its flows with the skill of each step, and its skills.
+- The room card is put into the chat when it starts: do not run `cotx me` again. No card above: run `cotx me --as <room>` first. Woken later in the same chat: run it again, for new tickets. It says who this room is, its folder, its tickets, its flows with the skill of each step, and its skills.
 - The skills on the card are an index, not loaded: before a step that names one, read it whole with `cotx get skill:<ROOM>/<name>`, which also names the folder of its other files; never go looking for the file. A line "more skills" is an added set: also search it once for the subject of the work, such as its language or tool (`cotx find "<word>" --in home/skill`), and read the one that fits as well as your own.
 - Woken with any short word: that is the order to work, not a question about this chat. Do the next step of every ticket waiting for you (delivered to you first, then accepted, then new); never ask whether or which. Before acting, open the flow that fits (`cotx get flow:<room>/<name>`) and follow its steps. What seems missing is looked for in the ticket (`cotx get <id>`) and the project's facts (`cotx find`, `cotx ls`) before anybody is asked. End the turn only when nothing on your list can move and the ledger shows it.
 - Work for another room: `cotx issue`. Looking for something: `cotx find "<words>"`. A decision or a mishap: `cotx log`. Every command's form: `cotx help`.

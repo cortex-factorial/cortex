@@ -713,6 +713,7 @@ fn no_shipped_text_sends_a_room_to_a_skill_file_or_to_a_card_it_has() {
     let home = Home::new();
     home.ok(&["init", "software", "web", "accounting", "service", "bridge"]);
     let guide = home.read("CLAUDE.md");
+    assert!(guide.contains("do not run `cotx me` again"), "{guide}");
     assert!(guide.contains("cotx get skill:<ROOM>/<name>"), "{guide}");
     let old: i64 = home
         .sql()
