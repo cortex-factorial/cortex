@@ -485,19 +485,19 @@ Tools on the room cards: browser, three, sculta.
 
 ## setup
 
-Building a harness that fits one client: roles, flows, tools, measuring and installing. It adds no room: the assistant (MAG) gets one flow, one rule and one skill. Not tried in a live chat yet.
+Building a harness that fits one client: roles, flows, tools, measuring and installing. It adds no room: the assistant (MAG) gets one flow, one rule and one skill. Tried twice in live chats with one model, each time with a made-up client, a job done from files, a played owner and a simulated client machine; see [KNOWN-ISSUES.md](../KNOWN-ISSUES.md).
 
 ### setup: flow harness
 
 When: a harness is to be set up or changed for a client.
 
-1. **ask** (MAG, skill `fde-harness`): setup.md in this folder read; the seven questions answered in the owner's words, two or three at a time, in work/<client>/brief.md; what nobody knows yet is written as open.
+1. **ask** (MAG, skill `fde-harness`): setup.md in this folder, if there is one, read; the seven questions answered in the owner's words, two or three at a time, in work/<client>/brief.md; what nobody knows yet is written as open.
 2. **recommend** (MAG, skill `fde-harness`): work/<client>/harness.md, one page: roles, flows, rules, skills, tools, measures, install; each with keep, change, new or leave out, and why; the smallest set that does the first job; the owner's yes, then cotx log --kind decision --title "harness agreed: <client>". If it fails, go back to *ask*.
 3. **build** (MAG): one cotx issue to ORC with harness.md in the body: a department folder of its own for this client, by build.md of the skill; checked with cotx me --as each new room. If it fails, go back to *recommend*.
-4. **connect** (MAG, skill `fde-harness`): tools one at a time, by tools.md: the owner signs in, a room reads one real thing, nothing is written; what is not connected yet stands in harness.md. If it fails, go back to *recommend*.
+4. **connect** (MAG, skill `fde-harness`): tools one at a time, by tools.md: the owner signs in, a room reads one real thing, nothing is written; what is not connected yet stands in harness.md; nothing to connect: harness.md says so in one line, and one real file of the client is read and named. If it fails, go back to *recommend*.
 5. **measure** (MAG, skill `fde-harness`): by measure.md: past jobs with a known right answer, run on copies; one line a job, pass or fail, with what was opened; the line agreed before is reached. If it fails, go back to *build*.
 6. **install** (MAG, skill `fde-harness`): by install.md: every line of the list seen on the client's own machine, one real job done there by the client. If it fails, go back to *connect*.
-7. **hand over** (MAG): the client knows who to ask, how to change a rule and how to stop it; the measures are looked at again on a date in the ledger. If it fails, go back to *install*.
+7. **hand over** (MAG): the client knows who to ask, how to change a rule and how to stop it; the later look at the measures is an open ticket: one cotx issue to ORC with the date and the numbers to compare, its body asking ORC to accept it and hold it with cotx wait until the owner answers on that date. If it fails, go back to *install*.
 
 ### setup: rules
 

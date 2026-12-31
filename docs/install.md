@@ -17,7 +17,7 @@ Unzip the whole folder first, then double-click `install.cmd`. A window opens: p
 
 Setting up somebody else's office, as a forward deployed engineer does? Choose "Pick your own" (FDE mode). A second page asks which roles the client needs, which tools they work with, how you will know it works, and where it will run. Tick what you know, or nothing.
 
-Only the assistant and the orchestrator are installed, with a guide for building a harness. Your ticks are saved in `projects/myelin/setup.md`; nothing is connected. Open the chat of the assistant and say "Set up this client": it reads the ticks, asks the rest, recommends a setup with reasons, and has it built when you say yes. This path has not been tried in a live chat yet.
+Only the assistant and the orchestrator are installed, with a guide for building a harness. Your ticks are saved in `projects/myelin/setup.md`; nothing is connected. Open the chat of the assistant and say "Set up this client": it reads the ticks, asks the rest, recommends a setup with reasons, and has it built when you say yes. This window and its ticks have not been tried with a chat; the path set up by hand has ([KNOWN-ISSUES.md](../KNOWN-ISSUES.md)).
 
 By hand it is `cotx init fde`. Know already which departments you want? Name them instead: `cotx init service web`.
 

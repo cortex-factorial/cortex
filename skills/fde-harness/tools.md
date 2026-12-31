@@ -19,4 +19,4 @@ For each tool, in this order:
 3. Proof: a room reads one real thing and names it. Then write it into `tool.json`.
 4. One line: what happens when it is down.
 
-Not needed for the first job: leave it out.
+Not needed for the first job: leave it out. Nothing to connect at all: write that line in `harness.md`, read one real file of the client and name it. The step is not skipped.
