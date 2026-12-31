@@ -1,7 +1,7 @@
 { "flow": "harness",
   "when": "a harness is to be set up or changed for a client",
   "steps": [
-    {"step":"ask","who":"MAG","skill":"fde-harness","passes":"setup.md in this folder read; the seven questions answered in the owner's words, two or three at a time, in work/<client>/brief.md; what nobody knows yet is written as open","fails":""},
+    {"step":"ask","who":"MAG","skill":"fde-harness","passes":"setup.md in this folder, if there is one, read; the seven questions answered in the owner's words, two or three at a time, in work/<client>/brief.md; what nobody knows yet is written as open","fails":""},
     {"step":"recommend","who":"MAG","skill":"fde-harness","passes":"work/<client>/harness.md, one page: roles, flows, rules, skills, tools, measures, install; each with keep, change, new or leave out, and why; the smallest set that does the first job; the owner's yes, then cotx log --kind decision --title \"harness agreed: <client>\"","fails":"ask"},
     {"step":"build","who":"MAG","passes":"one cotx issue to ORC with harness.md in the body: a department folder of its own for this client, by build.md of the skill; checked with cotx me --as each new room","fails":"recommend"},
     {"step":"connect","who":"MAG","skill":"fde-harness","passes":"tools one at a time, by tools.md: the owner signs in, a room reads one real thing, nothing is written; what is not connected yet stands in harness.md","fails":"recommend"},
