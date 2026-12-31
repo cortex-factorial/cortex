@@ -3,7 +3,10 @@
 ## Secrets
 
 - Masking is a list of shapes, not a guarantee. A value of no known shape with no label before it is written as it is.
-- An all-letter value under 20 characters after `token`, `secret`, `api key` or `Bearer` is not masked.
+- An all-letter value under 20 characters after `token`, `secret`, `api key` or `Bearer` is not masked. In an `Authorization: Bearer` header it is masked from 8 characters.
+- Known shapes are matched by their prefix and a least length: a shortened or future form gets through, and so do PyPI tokens not starting `pypi-AgE`. Not matched at all: among others `hf_`, `ASIA`, `dop_v1_`, `AccountKey=`, Telegram bot tokens, `Basic` headers, `https://TOKEN@host`.
+- In a URL query only `key`, `api_key`, `token`, `access_token`, `refresh_token`, `secret`, `client_secret`, `password`, `sig` and `signature` are looked at, and a value that does not look like a secret stays. A `key` or `sig` made only of words and numbers joined by `-`, `_` or `.` stays; a hash or UUID given as one of these is masked.
+- A row written before a shape was added keeps its text: the log cannot be changed.
 - Masking applies to what `cotx` writes. It does not stop a room from reading a file or printing it.
 - Rooms opening secret files: reduced, not solved. In a trial, a software room printed a whole repository file by file, including a file that held a password, into its own chat. `init` now writes deny rules for the usual secret file names into each room folder ([what they stop and do not stop](docs/install.md#secret-files-a-room-may-not-read)). Not yet tried with a live chat. A program the room runs and a file with another name get through. Keep secrets out of the repositories rooms work in.
 - Every prompt you type in a room folder is stored in the ledger and in its backups. A row is not removed by any command.

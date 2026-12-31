@@ -64,7 +64,7 @@ The rest is read with `cotx get <key>`. A skill is read from its file in `.cotx\
 
 **At the start of a chat** (`cotx hook start`): it finds the room from the chat's folder, the nearest room folder that contains it. It prints the card, notes which room this chat is, stores any prompts that could not be stored earlier, and makes the day's backup. A chat outside every room folder gets nothing.
 
-**At each prompt** (`cotx hook say`): it records what you typed as a `said` row under the room's folder path, with known secret shapes masked. Prompts of subagents and task notices are left out. If the ledger cannot be written, the words wait in `.cotx\waiting` until the next start.
+**At each prompt** (`cotx hook say`): it records what you typed as a `said` row under the room's folder path, with known secret shapes masked ([what gets through](../KNOWN-ISSUES.md#secrets)). Prompts of subagents and task notices are left out. If the ledger cannot be written, the words wait in `.cotx\waiting` until the next start.
 
 A hook that fails prints a line and lets the chat go on.
 
