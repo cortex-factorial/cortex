@@ -1264,3 +1264,34 @@ fn a_skill_page_shows_the_notes_of_the_ledger_and_stays_in_its_folder() {
         "{older}"
     );
 }
+
+#[test]
+fn service_rules_stay_department_agnostic_and_core_rules_avoid_noise() {
+    let home = Home::new();
+    home.ok(&["init", "accounting-office"]);
+    let swl_refs: i64 = home
+        .sql()
+        .query_row(
+            "SELECT count(*) FROM log WHERE title || body LIKE '%SWL%'
+               OR title || body LIKE '%cotx ls software%'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(swl_refs, 0);
+    let lookup = home.ok(&["get", "rule:lookup"]);
+    assert!(
+        lookup.contains("do not scan unrelated rooms or flows")
+            && lookup.contains("cotx find (--kind, --room, --in)")
+            && lookup.contains("batch cotx get"),
+        "{lookup}"
+    );
+    let record = home.ok(&["get", "rule:record"]);
+    assert!(record.contains("casual remarks"), "{record}");
+    let ledger_first = home.ok(&["get", "rule:ORC/ledger-first"]);
+    assert!(
+        ledger_first.contains("read the card given at chat start")
+            && !ledger_first.contains(": cotx me --as ORC first"),
+        "{ledger_first}"
+    );
+}

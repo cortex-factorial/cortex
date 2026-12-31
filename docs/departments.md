@@ -284,7 +284,7 @@ When: a ticket from the bridge says something does not work.
 3. **sort** (SVC, skill `service-handoff`): written down: the steps, what was seen, what should be, where (version, device, account by name, never a password); then those steps done once by yourself on that version, with nothing real changed or sent: the fault seen, or not seen and what was tried (urgent: the ticket goes out first).
 4. **ask** (SVC, skill `service-reply`): when the customer's words do not say what was done and on which day and time, the fault did not show, or something else missing stops the work: asked, never guessed: cotx deliver --saw "question: <words for the customer>". The bridge rejects it with "answer: .."; the ticket is accepted again (no new cotx accept); read the answer with cotx get <number of the reject row> and go on.
 5. **urgent** (SVC): cannot work, money, lost or leaked data: done before other tickets, URGENT first in the title, cotx log --kind incident, and the owner told in this chat.
-6. **issue** (SVC, skill `service-handoff`): one cotx issue to SWL (cotx get room:SWL; no such room: ORC), title and uat in your own words, the sorted facts and whether you saw the fault yourself in --body; words of the customer repeated there or in --saw are never typed: file tool into work/<ticket>.txt in this room's folder, then from that folder "$(cat '<file>')"; uat lines that can fail on the old version. If it fails, go back to *sort*.
+6. **issue** (SVC, skill `service-handoff`): one cotx issue to the lead room that owns the work (check cotx ls projects; if unclear or none fits, issue to ORC), title and uat in your own words, the sorted facts and whether you saw the fault yourself in --body; words of the customer repeated there or in --saw are never typed: file tool into work/<ticket>.txt in this room's folder, then from that folder "$(cat '<file>')"; uat lines that can fail on the old version. If it fails, go back to *sort*.
 7. **check** (SVC, skill `service-handoff`): delivered: the customer's own steps done again by yourself on the named version; cotx check, or cotx reject with what was seen. If it fails, go back to *issue*.
 8. **answer** (SVC, skill `service-reply`): only when closed and out: cotx deliver --saw "fixed in <version> (ticket <number>; not looked at: <what>): <words for the customer>"; not a fault: "not a fault: <why, and what to do>". If it fails, go back to *check*.
 
@@ -292,7 +292,7 @@ When: a ticket from the bridge says something does not work.
 
 When: a ticket from the bridge is a wish, a complaint or a claim for money, a date or a discount.
 
-1. **wait** (SVC): cotx accept, then cotx wait --saw "<wish, complaint or claim>: <what is asked, the choice, what happens with no answer>"; a wish is no fault and gets no ticket to the software room.
+1. **wait** (SVC): cotx accept, then cotx wait --saw "<wish, complaint or claim>: <what is asked, the choice, what happens with no answer>"; a wish is no fault and gets no ticket to another room.
 2. **decide** (owner): the owner answers in this room's chat; cotx log --kind decision keeps it.
 3. **answer** (SVC, skill `service-reply`): cotx deliver --saw "noted: <words for the customer>" or "answer: <what the owner decided>"; work the owner ordered is a ticket of its own. If it fails, go back to *decide*.
 
@@ -300,7 +300,7 @@ When: a ticket from the bridge is a wish, a complaint or a claim for money, a da
 
 When: a ticket from the bridge asks how something is or where it stands.
 
-1. **look** (SVC): cotx accept; cotx find, and the product's own files read (a project fact says where: cotx ls software); where it stands is seen, not remembered.
+1. **look** (SVC): cotx accept; cotx find, and the project's own files read (a project fact says where: cotx ls projects); where it stands is seen, not remembered.
 2. **ask** (SVC): not known: one cotx issue to the room that knows (nobody clear: ORC); its delivery checked like any other.
 3. **answer** (SVC, skill `service-reply`): cotx deliver --saw "answer: <words for the customer>"; still not known: say that it is not known. If it fails, go back to *look*.
 

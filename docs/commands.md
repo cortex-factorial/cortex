@@ -123,7 +123,7 @@ flow:ORC/stuck  cotx me shows a ticket not taken or waiting, or a room cannot go
 skills: cotx get skill:ORC/<name>
 skill:ORC/orc-checks  Use when ORC plans a ticket or checks a result: one check for every uat item tha…
 skill:ORC/orc-order  Use when ORC hands work to a subagent or writes a ticket to another room: an ord…
-rule:ORC/ledger-first  Work from the ledger, not from the memory of this chat: cotx me --as ORC first, and compare the plan with the child tickets already issued; nothing is issued twice. A chat that was compacted or woken again does not know what it has already done.
+rule:ORC/ledger-first  Work from the ledger, not from the memory of this chat: read the card given at chat start (run cotx me --as ORC only if woken again, compacted, or the card left out tickets you need), and compare the plan with the child tickets already issued; nothing is issued twice. A chat that was compacted or woken again does not know what it has already done.
 ... (17 more lines)
 ```
 
