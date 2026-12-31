@@ -120,6 +120,35 @@ fn find_shows_two_whole_decisions_first_eight_a_page() {
 }
 
 #[test]
+fn find_offers_near_matches_under_a_label_when_no_row_holds_all() {
+    let bench = Bench::new();
+    let both = note(&bench, "decision", "a", "otp login", "body kept back");
+    let one = note(&bench, "fact", "a", "login page", "plain");
+    let out = bench.succeeds_lines(&["find", "why login otp"]);
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(
+        lines[..2],
+        [
+            "nothing has all of: why login otp",
+            "near matches, each holds only some of the words:"
+        ],
+        "{out}"
+    );
+    assert!(lines[2].starts_with(&format!("{both}  ")), "{out}");
+    assert!(lines[3].starts_with(&format!("{one}  ")), "{out}");
+    assert!(lines.len() == 4 && !out.contains("body kept back"), "{out}");
+    let exact = bench.succeeds_lines(&["find", "login otp"]);
+    assert!(exact.starts_with("1 found") && !exact.contains("near"));
+    assert!(!exact.contains("login page"), "{exact}");
+    let short = bench.succeeds_lines(&["find", "qa ot"]);
+    assert!(short.contains("near matches") && short.contains("otp login"));
+    let mixed = bench.succeeds_lines(&["find", "zzzz pa"]);
+    assert!(mixed.contains("near matches") && mixed.contains("login page"));
+    let none = bench.succeeds_lines(&["find", "zzzz yyyy"]);
+    assert!(none.starts_with("nothing has all of") && !none.contains("near"));
+}
+
+#[test]
 fn me_shows_the_room_its_keys_and_only_its_turns() {
     let bench = Bench::new();
     bench.succeeds(&[

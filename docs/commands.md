@@ -252,7 +252,7 @@ Writes down something that is not an order.
 cotx find "<words>" [--in <path>] [--page N]
 ```
 
-Keyword search: a row must hold all the words. Decisions come first among the first hits.
+Keyword search: a row must hold all the words. Decisions come first among the first hits. When no row holds them all, rows holding some of them are listed instead, best first, under the line `near matches`; they show no text, open one with `cotx get`.
 
 ```
 > cotx find "hyphenated words"

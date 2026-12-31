@@ -245,7 +245,7 @@ pub const IS_BACKUP: &str = "SELECT ?1 GLOB 'ledger-[0-9][0-9][0-9][0-9]-[0-9][0
 
 pub const BACKUP: &str = "VACUUM INTO ?1";
 
-pub fn find(with_index: bool, short_words: usize) -> String {
+pub fn find(with_index: bool, short_words: usize, every: bool) -> String {
     let mut query = String::from(if with_index {
         "SELECT l.id, l.kind FROM word JOIN log AS l ON l.id = word.rowid WHERE word MATCH ?1"
     } else {
@@ -255,16 +255,34 @@ pub fn find(with_index: bool, short_words: usize) -> String {
         " AND (?2 = '' OR l.path = ?2 OR (l.path >= ?2 || '/' AND l.path < ?2 || '0'))
           AND (l.key IS NULL OR l.id = (SELECT max(id) FROM log WHERE key = l.key))",
     );
-    for number in 0..short_words {
-        query.push_str(&format!(
-            " AND instr(lower(concat_ws(' ', l.title, l.body, l.path, l.uat, l.key)), lower(?{})) > 0",
-            number + 3
-        ));
+    let held: Vec<String> = (0..short_words)
+        .map(|number| {
+            format!(
+                "(instr(lower(concat_ws(' ', l.title, l.body, l.path, l.uat, l.key)), lower(?{})) > 0)",
+                number + 3
+            )
+        })
+        .collect();
+    if every {
+        for one in &held {
+            query.push_str(&format!(" AND {one}"));
+        }
+    } else if !with_index && !held.is_empty() {
+        query.push_str(&format!(" AND ({})", held.join(" OR ")));
     }
-    query.push_str(if with_index {
-        " ORDER BY bm25(word, 10.0, 1.0, 4.0, 2.0, 4.0), l.id DESC"
+    let count = if every || held.is_empty() {
+        String::from("0")
     } else {
-        " ORDER BY l.id DESC"
-    });
+        held.join(" + ")
+    };
+    if with_index {
+        query.push_str(&format!(
+            " ORDER BY bm25(word, 10.0, 1.0, 4.0, 2.0, 4.0) * (1 + {count}), l.id DESC"
+        ));
+    } else if every {
+        query.push_str(" ORDER BY l.id DESC");
+    } else {
+        query.push_str(&format!(" ORDER BY {count} DESC, l.id DESC"));
+    }
     query
 }

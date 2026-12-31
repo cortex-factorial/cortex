@@ -181,9 +181,14 @@ pub fn find(ledger: &Connection, words: &str, under: &str, page: usize) -> Resul
         return refuse("no words to find; write cotx find \"<words>\"");
     }
     let under = under.trim_end_matches('/');
-    let mut hits = search(ledger, &long_words, &short_words, under)?;
-    let good = hits.len().min(GOOD_HITS);
-    hits[..good].sort_by_key(|(_, decision)| !decision);
+    let mut hits = search(ledger, &long_words, &short_words, under, true)?;
+    let near = hits.is_empty() && long_words.len() + short_words.len() > 1;
+    if near {
+        hits = search(ledger, &long_words, &short_words, under, false)?;
+    } else {
+        let good = hits.len().min(GOOD_HITS);
+        hits[..good].sort_by_key(|(_, decision)| !decision);
+    }
     let start = page.saturating_sub(1).saturating_mul(FIND_PAGE);
     if hits.is_empty() {
         let wider = if under.is_empty() { "" } else { ", no --in" };
@@ -197,13 +202,17 @@ pub fn find(ledger: &Connection, words: &str, under: &str, page: usize) -> Resul
             hits.len()
         ));
     }
-    let mut out = format!("{} found", hits.len());
+    let mut out = if near {
+        format!("nothing has all of: {words}\nnear matches, each holds only some of the words:")
+    } else {
+        format!("{} found", hits.len())
+    };
     for (place, (id, _)) in hits.iter().enumerate().skip(start).take(FIND_PAGE) {
         let Some(hit) = row(ledger, *id)? else {
             continue;
         };
         let _ = write!(out, "\n{}  [{}]", headline(&hit), hit.path);
-        if place < SHOWN_WHOLE {
+        if !near && place < SHOWN_WHOLE {
             let uat = hit.uat.map(|uat| format!("uat: {uat}\n"));
             let text = uat.unwrap_or_default() + &hit.body;
             let (start, more) = cut(&text, HIT_LIMIT);
@@ -228,21 +237,25 @@ fn search(
     long_words: &[&str],
     short_words: &[&str],
     under: &str,
+    every: bool,
 ) -> Result<Vec<Hit>> {
     let wanted: Vec<String> = long_words
         .iter()
         .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
         .collect();
-    let wanted = wanted.join(" AND ");
+    let wanted = wanted.join(if every { " AND " } else { " OR " });
     let values = [wanted.as_str(), under]
         .into_iter()
         .chain(short_words.iter().copied());
     let hits = ledger
-        .prepare(&sql::find(!long_words.is_empty(), short_words.len()))?
+        .prepare(&sql::find(!long_words.is_empty(), short_words.len(), every))?
         .query_map(params_from_iter(values), |row| {
             Ok((row.get(0)?, row.get::<_, String>(1)? == "decision"))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    if hits.is_empty() && !every && !long_words.is_empty() && !short_words.is_empty() {
+        return search(ledger, &[], short_words, under, every);
+    }
     Ok(hits)
 }
 
