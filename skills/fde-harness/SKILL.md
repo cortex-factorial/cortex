@@ -33,7 +33,12 @@ Look at what is on the shelf first: `cotx init` lists it, the files are in `.cot
 | Measures | [measure.md](measure.md): agreed before anything is built |
 | Install | [install.md](install.md): whose machine, whose accounts |
 
-Each line says keep, change, new or leave out, and why in one sentence. End with what it will not do, and the open questions.
+One row for each part above, tools, measures and install too, none without one of the four words:
+
+| Part | keep, change, new or leave out | What | Why, in one sentence |
+|---|---|---|---|
+
+End with what it will not do, and the open questions.
 
 Say what you do not know. Never promise saved time, money or quality that nobody has measured.
 
