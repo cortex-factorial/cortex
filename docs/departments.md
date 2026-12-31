@@ -97,7 +97,7 @@ When: not shared, and a lead room does this kind of work, also when the ticket n
 2. **issue** (orchestrator, skill `orc-order`): read ticket.md of the skill orc-order (cotx get skill:ORC/orc-order names its folder); cotx issue --in <path> for each line of the plan; a ticket that waits for another says in its body what it reads; every body asks for a first line in the delivery: flow used, which room did each step, what is left, which room does that and on whose yes; a changed plan says why. If it fails, go back to *plan*.
 3. **nudge** (orchestrator): each room has its ticket number, sent once as cotx get rule:tickets says.
 4. **work** (lead): delivered with the file the ticket names and an answer to each uat item.
-5. **check** (orchestrator, skill `orc-checks`): cotx check --saw with what you saw for each item; a fact worth keeping goes to cotx log. If it fails, go back to *work*.
+5. **check** (orchestrator, skill `orc-checks`): cotx check, one --saw "pass <what you saw>" for each item; a fact worth keeping goes to cotx log. If it fails, go back to *work*.
 6. **deliver** (orchestrator): every child closed as planned (cotx get) and the summary file is there; the flow line of each child copied into --saw; a child cancelled or partial: deliver as partial, and say so; decisions made for the owner are in cotx log. If it fails, go back to *check*.
 
 ### orc: flow stuck

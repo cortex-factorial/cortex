@@ -16,7 +16,8 @@ cotx hooks [--restore|--leave]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
   or --body-file F for --body; --body - reads standard input
 cotx accept <id> --as <room> [--saw S]
-cotx deliver|check|reject|cancel <id> --as <room> --saw S
+cotx deliver|reject|cancel <id> --as <room> --saw S
+cotx check <id> --as <room> --saw "pass <proof>"  (one --saw for each uat item)
 cotx wait <id> --as <room> --saw "<question to the owner>"
 cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
 cotx set <key> --as <room> --in <path> --title T [--body B]
@@ -40,6 +41,7 @@ struct Line {
     name: String,
     options: HashMap<String, String>,
     plain: Vec<String>,
+    saws: Vec<String>,
 }
 
 impl Line {
@@ -258,10 +260,109 @@ fn run(raw: Vec<OsString>) -> Result<String> {
             let Ok(id) = text.parse() else {
                 return refuse(format!("{text} is not a ticket id; give a number"));
             };
-            cotx::step(&mut ledger, step, id, room, line.option("--saw"))?;
+            let saw = match step {
+                Move::Check => answered(&ledger, id, room, &line.saws)?,
+                _ => line.option("--saw").to_string(),
+            };
+            cotx::step(&mut ledger, step, id, room, &saw)?;
             Ok(format!("{id} {} by {room}", step.rule().done))
         }
     }
+}
+
+fn answered(ledger: &rusqlite::Connection, id: i64, room: &str, saws: &[String]) -> Result<String> {
+    let joined = match saws {
+        [one] => one.clone(),
+        many => (1..)
+            .zip(many)
+            .map(|(number, saw)| format!("{number}) {saw}"))
+            .collect::<Vec<_>>()
+            .join("\n"),
+    };
+    let ticket = cotx::ticket(ledger, id)?;
+    if !Move::Check.rule().from.contains(&ticket.state) || room != ticket.issuer {
+        return Ok(joined);
+    }
+    let items = items(&ticket.uat);
+    let wrong = if saws.iter().all(|saw| saw.trim().is_empty()) {
+        "missing or blank: --saw".to_string()
+    } else if saws.len() != items.len() {
+        format!("{} answers for {} items", saws.len(), items.len())
+    } else {
+        let judged = (1..).zip(saws).find_map(|(number, saw)| match passed(saw) {
+            None => Some(format!(
+                "answer {number} does not begin with pass (partly, not run or not seen is no pass)"
+            )),
+            Some(proof) if !names_something(proof) => Some(format!(
+                "answer {number} names no file, command result, ticket or count"
+            )),
+            Some(_) => None,
+        });
+        match judged {
+            Some(wrong) => wrong,
+            None => return Ok(joined),
+        }
+    };
+    let listed: Vec<String> = (1..)
+        .zip(&items)
+        .map(|(number, item)| format!("{number}) {}", item.chars().take(90).collect::<String>()))
+        .collect();
+    let listed = listed.join(" ");
+    let form = " --saw \"pass <what you opened, ran or counted>\"".repeat(items.len());
+    refuse(format!(
+        "{wrong}; ticket {id} stays open. Items: {listed}. One --saw an item, in order: cotx check {id} --as {room}{form}. An item that is not a pass: cotx reject {id} --as {room} --saw \"<item and what is wrong>\", or issue a ticket for the part that is left"
+    ))
+}
+
+fn items(uat: &str) -> Vec<&str> {
+    let text = uat.trim();
+    let mut marks = Vec::new();
+    let mut before = ' ';
+    for (at, letter) in text.char_indices() {
+        let next = marks.len() + 1;
+        let rest = &text[at..];
+        let marked = rest.strip_prefix(&format!("{next})")).is_some()
+            || rest
+                .strip_prefix(&format!("{next}."))
+                .is_some_and(|after| after.starts_with(char::is_whitespace));
+        if before.is_whitespace() && marked {
+            marks.push((at, at + next.to_string().len() + 1));
+        }
+        before = letter;
+    }
+    let found: Vec<&str> = if marks.len() > 1 && marks[0].0 == 0 {
+        let ends = marks.iter().skip(1).map(|mark| mark.0).chain([text.len()]);
+        marks
+            .iter()
+            .zip(ends)
+            .map(|(mark, end)| text[mark.1..end].trim())
+            .collect()
+    } else {
+        text.lines().map(str::trim).collect()
+    };
+    let found: Vec<&str> = found.into_iter().filter(|item| !item.is_empty()).collect();
+    if found.is_empty() { vec![text] } else { found }
+}
+
+fn after<'a>(saw: &'a str, word: &str) -> Option<&'a str> {
+    let saw = saw.trim_start();
+    let (first, rest) = saw.split_at_checked(word.len())?;
+    let ends = !rest.starts_with(char::is_alphanumeric);
+    (first.eq_ignore_ascii_case(word) && ends).then_some(rest)
+}
+
+fn passed(saw: &str) -> Option<&str> {
+    after(saw, "pass")
+}
+
+fn names_something(proof: &str) -> bool {
+    let letters: Vec<char> = proof.chars().collect();
+    letters
+        .iter()
+        .any(|letter| letter.is_ascii_digit() || "/\\".contains(*letter))
+        || letters.windows(3).any(|three| {
+            three[1] == '.' && three[0].is_ascii_alphanumeric() && three[2].is_ascii_alphanumeric()
+        })
 }
 
 fn filter(line: &Line) -> Filter<'_> {
@@ -293,12 +394,14 @@ fn read(words: &[String]) -> Result<Line> {
     };
     let mut options = HashMap::new();
     let mut plain = Vec::new();
+    let mut saws = Vec::new();
     let mut rest = rest.iter();
     while let Some(word) = rest.next() {
         if asks(word) {
             return Ok(Line {
                 name: "help".into(),
                 options: HashMap::new(),
+                saws: Vec::new(),
                 plain: if name == "help" {
                     plain
                 } else {
@@ -320,6 +423,11 @@ fn read(words: &[String]) -> Result<Line> {
         } else {
             return refuse(format!("unknown option {word} for {name}; see cotx help"));
         };
+        if name == "check" && word == "--saw" {
+            saws.push(value.clone());
+            options.insert(word.clone(), value);
+            continue;
+        }
         if options.insert(word.clone(), value).is_some() {
             return refuse(format!("{word} is given twice; give it once"));
         }
@@ -336,6 +444,7 @@ fn read(words: &[String]) -> Result<Line> {
         name: name.into(),
         options,
         plain,
+        saws,
     })
 }
 

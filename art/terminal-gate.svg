@@ -12,5 +12,5 @@
 <text x="24" y="236" fill="#60A5FA" class="l6" xml:space="preserve">110 delivered by ORC</text>
 <text x="24" y="263" fill="#f8fafc" class="l7" xml:space="preserve"><tspan fill="#8494bd">PS&gt; </tspan>cotx check 110 --as ORC --saw "Looks done to me"</text>
 <text x="24" y="290" fill="#FFB020" class="l8" xml:space="preserve">refused: only MAG may check ticket 110, not ORC</text>
-<text x="24" y="317" fill="#f8fafc" class="l9" xml:space="preserve"><tspan fill="#8494bd">PS&gt; </tspan>cotx check 110 --as MAG --saw "Opened it on a phone; the hours are there"</text>
+<text x="24" y="317" fill="#f8fafc" class="l9" xml:space="preserve"><tspan fill="#8494bd">PS&gt; </tspan>cotx check 110 --as MAG --saw "pass opened hours.html on a phone"</text>
 <text x="24" y="344" fill="#60A5FA" class="l10" xml:space="preserve">110 checked by MAG</text></svg>

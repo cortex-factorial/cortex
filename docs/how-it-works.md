@@ -18,7 +18,7 @@ A ticket is an order from one room to another: a path (`project/topic`), a title
 | `reject` | the issuer | `delivered` | `accepted` |
 | `cancel` | the issuer | any open state | `cancelled` |
 
-Every step but `accept` needs `--saw`: what was seen, asked or why. A room cannot issue to itself. `closed` and `cancelled` are final. These are the rules the program enforces. Who should order from whom is written in the rules the rooms read, not enforced.
+Every step but `accept` needs `--saw`: what was seen, asked or why. `check` needs a `pass` with its proof for every item of the order. A room cannot issue to itself. `closed` and `cancelled` are final. These are the rules the program enforces. Who should order from whom is written in the rules the rooms read, not enforced.
 
 ## An order from owner to closed
 

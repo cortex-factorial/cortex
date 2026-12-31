@@ -187,13 +187,15 @@ The issuer sends a delivery back. The ticket is `accepted` again.
 ## check
 
 ```
-cotx check <id> --as <room> --saw S
+cotx check <id> --as <room> --saw "pass <proof>"
 ```
 
 The issuer passes a delivery. The ticket is closed.
 
+Give one `--saw` for each item of `--uat`, in order. Items are the numbers `1)` or `1.` in the text, or its lines; a text with neither is one item. Each answer begins with `pass` and names what you opened, ran or counted: a file, a number or a command result. Anything else, such as `partly` or `fail`, leaves the ticket open. The program looks at the form only; whether the work is right is judged by the room.
+
 ```
-> cotx check 110 --as MAG --saw "Ran it myself: 12"
+> cotx check 110 --as MAG --saw "pass ran it myself: 12"
 110 checked by MAG
 ```
 
@@ -220,7 +222,7 @@ uat: node count.js sample.txt prints 12
   113  2026-12-28T04:11:22Z  ORC  deliver  Ran node count.js sample.txt: 12
   114  2026-12-28T04:11:22Z  MAG  reject  sample.txt is missing
   115  2026-12-28T04:11:22Z  ORC  deliver  Added sample.txt; ran it again: 12
-  116  2026-12-28T04:11:22Z  MAG  check  Ran it myself: 12
+  116  2026-12-28T04:11:22Z  MAG  check  pass ran it myself: 12
 ```
 
 ## cancel
@@ -361,7 +363,8 @@ cotx hooks [--restore|--leave]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
   or --body-file F for --body; --body - reads standard input
 cotx accept <id> --as <room> [--saw S]
-cotx deliver|check|reject|cancel <id> --as <room> --saw S
+cotx deliver|reject|cancel <id> --as <room> --saw S
+cotx check <id> --as <room> --saw "pass <proof>"  (one --saw for each uat item)
 cotx wait <id> --as <room> --saw "<question to the owner>"
 cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
 cotx set <key> --as <room> --in <path> --title T [--body B]
@@ -386,6 +389,7 @@ A refused command writes nothing, prints one line and exits with code 1.
 |---|---|---|
 | `cotx check 110 --as MAG --saw again` | `refused: ticket 110 is closed; check needs it delivered` | A closed ticket stays closed. Issue a new one. |
 | `cotx check 121 --as MAG --saw again` | `refused: ticket 121 is issued; check needs it delivered` | Wait until the receiver has delivered. |
+| `cotx check 121 --as MAG --saw "partly done"`, once it is delivered | `refused: answer 1 does not begin with pass ...; ticket 121 stays open` | Reject it with what is wrong, or issue a ticket for the part that is left. |
 | `cotx deliver 121 --as ORC`, once ORC has accepted it | `refused: missing or blank: --saw; deliver needs what was seen, asked or why` | Add `--saw` with what you ran and saw. |
 | `cotx check 121 --as ORC --saw fine`, once it is delivered | `refused: only MAG may check ticket 121, not ORC` | Only the issuer checks. Let that room do it. |
 | `cotx set rule:SWD/permission --as SWT --in home/rule --title t` | `refused: only ORC may set rule:SWD/permission, not SWT` | A room changes what is its own. Ask the room that is named. |

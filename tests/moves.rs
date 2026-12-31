@@ -12,7 +12,12 @@ fn walk(bench: &Bench, id: &str, moves: &[&str]) {
         };
         let mut args = vec![*name, id, "--as", room];
         if step.rule().needs_saw {
-            args.extend(["--saw", "seen"]);
+            let saw = if step == Move::Check {
+                "pass seen.md"
+            } else {
+                "seen"
+            };
+            args.extend(["--saw", saw]);
         }
         assert_eq!(
             bench.succeeds(&args),
@@ -156,4 +161,94 @@ fn a_retry_with_a_key_in_it_is_still_a_retry() {
     args.extend(["--body", body]);
     bench.succeeds(&args);
     assert!(bench.succeeds(&args).ends_with("already"));
+}
+
+fn delivered_with(bench: &Bench, title: &str, uat: &str) -> String {
+    let line = bench.succeeds(&[
+        "issue", "--as", "ORC", "--to", "WEB", "--in", "a/b", "--title", title, "--uat", uat,
+    ]);
+    let id = line.split(' ').next().unwrap().to_string();
+    walk(bench, &id, &["accept", "deliver"]);
+    id
+}
+
+#[test]
+fn every_item_needs_a_pass_with_something_behind_it() {
+    let bench = Bench::new();
+    let id = delivered_with(&bench, "three", "1) opens 2) adds up to 12 3) saved");
+    let check = |saws: &[&str]| {
+        let mut args = vec!["check", id.as_str(), "--as", "ORC"];
+        for saw in saws {
+            args.extend(["--saw", saw]);
+        }
+        args.into_iter().map(String::from).collect::<Vec<_>>()
+    };
+    let rows = bench.rows();
+    for (saws, wrong) in [
+        (&["pass a.md"][..], "1 answers for 3 items"),
+        (
+            &["pass a.md", "pass 12", "pass b.md", "pass c.md"],
+            "4 answers for 3 items",
+        ),
+        (
+            &["pass a.md", "fail: 13", "pass b.md"],
+            "answer 2 does not begin with pass",
+        ),
+        (
+            &["pass a.md", "partly 12", "pass b.md"],
+            "answer 2 does not begin with pass",
+        ),
+        (
+            &["pass a.md", "passed 12", "pass b.md"],
+            "answer 2 does not begin with pass",
+        ),
+        (
+            &["pass a.md", "pass 12", "pass looks fine"],
+            "answer 3 names no file",
+        ),
+        (&["pass", "pass 12", "pass b.md"], "answer 1 names no file"),
+    ] {
+        let args = check(saws);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        bench.refused(&args, wrong);
+        assert_eq!(bench.state(&id), State::Delivered);
+    }
+    assert_eq!(bench.rows(), rows);
+    let args = check(&["pass a.md", "Pass: ran it, 12", "pass b.md"]);
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    bench.succeeds(&args);
+    assert_eq!(bench.state(&id), State::Closed);
+}
+
+#[test]
+fn items_are_numbers_or_lines_and_one_sentence_is_one_item() {
+    let bench = Bench::new();
+    for (title, uat, count) in [
+        ("sentence", "node count.js prints 12; the file is there", 1),
+        ("lines", "opens\n\nadds up", 2),
+        ("dots", "1. opens 2. adds up to 3.5", 2),
+        ("price", "the total is 1) in the list", 1),
+        ("thai", "1) เปิดได้ 2) ยอดตรง", 2),
+    ] {
+        let id = delivered_with(&bench, title, uat);
+        let mut args = vec!["check", id.as_str(), "--as", "ORC"];
+        for _ in 0..count {
+            args.extend(["--saw", "pass seen.md"]);
+        }
+        bench.succeeds(&args);
+    }
+}
+
+#[test]
+fn a_reject_stays_free_text() {
+    let bench = Bench::new();
+    let id = delivered_with(&bench, "question", "1) a 2) b");
+    bench.succeeds(&[
+        "reject",
+        &id,
+        "--as",
+        "ORC",
+        "--saw",
+        "answer: the blue one",
+    ]);
 }

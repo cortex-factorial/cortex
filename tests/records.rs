@@ -199,10 +199,7 @@ fn help_is_given_for_h_and_for_one_command() {
         );
     }
     let moved = bench.succeeds_lines(&["reject", "--help"]);
-    assert!(
-        moved.starts_with("cotx deliver|check|reject|cancel "),
-        "{moved}"
-    );
+    assert!(moved.starts_with("cotx deliver|reject|cancel "), "{moved}");
     assert_eq!(moved.lines().count(), 1, "{moved}");
     let before = bench.rows();
     bench.succeeds_lines(&["log", "--as", "WEB", "--help"]);
@@ -238,11 +235,11 @@ fn every_option_of_every_command_is_read() {
         );
     }
     bench.succeeds(&["deliver", &id, "--as", "WEB", "--saw", "again"]);
-    bench.succeeds(&["check", &id, "--as", "ORC", "--saw", "saw-check"]);
+    bench.succeeds(&["check", &id, "--as", "ORC", "--saw", "pass saw-check 1"]);
     assert!(
         bench
             .succeeds_lines(&["get", &id])
-            .contains("ORC  check  saw-check")
+            .contains("ORC  check  pass saw-check 1")
     );
     let other = id_of(&bench.succeeds(&ISSUE));
     bench.succeeds(&["cancel", &other, "--as", "ORC", "--saw", "saw-cancel"]);

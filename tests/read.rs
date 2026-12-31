@@ -316,7 +316,7 @@ fn me_shows_the_room_its_keys_and_only_its_turns() {
     expect("waiting on the owner, then deliver", "");
     bench.succeeds(&["deliver", &id, "--as", "WEB", "--saw", "x"]);
     expect("", "check or reject");
-    bench.succeeds(&["check", &id, "--as", "ORC", "--saw", "x"]);
+    bench.succeeds(&["check", &id, "--as", "ORC", "--saw", "pass x.md"]);
     expect("", "");
     bench.refused(&["me"], "blank: --as");
     bench.refused(&["me", "--as", "NOPE"], "no room NOPE");
