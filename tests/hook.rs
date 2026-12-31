@@ -7,7 +7,7 @@ use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant, SystemTime};
 
 use common::*;
-use cotx::{Entry, Kind};
+use cotx::{Entry, Kind, Note, Page};
 use rusqlite::Connection;
 
 const UNDER_THE_HOOK_LIMIT: Duration = Duration::from_secs(25);
@@ -635,11 +635,17 @@ fn a_card_lists_what_any_room_settled_newest_first() {
 fn hundreds_of_settled_lines_drop_the_oldest_and_leave_the_rules() {
     let home = Home::new();
     record(&home, "LIVE", "fact", "the oldest fact");
+    let mut ledger = cotx::open(&home.ledger).unwrap();
     for number in 0..300 {
         let title = format!("decision {number:03} {}", "ยาว".repeat(60));
-        record(&home, "LIVE", "decision", &title);
+        let page = Page {
+            room: "LIVE",
+            path: "projects",
+            title: &title,
+            body: "",
+        };
+        cotx::log(&mut ledger, Note::Decision, &page).unwrap();
     }
-    let ledger = cotx::open(&home.ledger).unwrap();
     keep(&ledger, "WEB", "rule:WEB/own", "h", "an own rule");
     let card = home.start("projects/web", "s-1");
     assert!(card.chars().count() <= 9_900);
