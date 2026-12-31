@@ -101,7 +101,7 @@ Orders work from another room. `--in` is `project/topic`. `--uat` is what must b
 cotx me --as <room>
 ```
 
-The room card: who the room is, what waits for it, its flows with their steps, its skills and its rules. Nothing is left out or cut here; the card a chat gets at its start is fitted to 9,900 characters ([the room card](how-it-works.md#the-room-card)).
+The room card: who the room is, what waits for it, its flows with their steps, its skills and its rules. No flow, skill or rule is left out here, though a long line, such as a shared rule, is shortened and ends in …; the card a chat gets at its start is fitted to 9,900 characters ([the room card](how-it-works.md#the-room-card)).
 
 ```
 > cotx me --as ORC
@@ -332,12 +332,14 @@ cotx retire <key> --as <room> --why W
 Withdraws a rule, a flow or a skill entry. It writes a new row; the older rows stay and `cotx get <number>` still shows them. The key leaves the cards, `find` and `ls`. Running `init` or `skills` again does not bring it back; `set` does. A room may retire what it may `set`. Room cards and permission rules cannot be retired.
 
 ```
+> cotx set rule:MAG/greeting --as MAG --in home/rule --title "Greeting" --body "Say good morning first"
+180 set rule:MAG/greeting
 > cotx retire rule:MAG/greeting --as MAG --why "The owner asked for no greeting"
-168 retired rule:MAG/greeting
+181 retired rule:MAG/greeting
 > cotx get rule:MAG/greeting
-168  2026-12-31T03:54:10Z  MAG  retire  home/rule
+181  2026-12-31T03:54:10Z  MAG  retire  home/rule
 key: rule:MAG/greeting
-1 older, the last of them: cotx get 167
+1 older, the last of them: cotx get 180
 retired; cotx set brings it back
 why: The owner asked for no greeting
 ```
@@ -384,8 +386,8 @@ A refused command writes nothing, prints one line and exits with code 1.
 |---|---|---|
 | `cotx check 110 --as MAG --saw again` | `refused: ticket 110 is closed; check needs it delivered` | A closed ticket stays closed. Issue a new one. |
 | `cotx check 121 --as MAG --saw again` | `refused: ticket 121 is issued; check needs it delivered` | Wait until the receiver has delivered. |
-| `cotx deliver 121 --as ORC` | `refused: missing or blank: --saw; deliver needs what was seen, asked or why` | Add `--saw` with what you ran and saw. |
-| `cotx check 121 --as ORC --saw fine` | `refused: only MAG may check ticket 121, not ORC` | Only the issuer checks. Let that room do it. |
+| `cotx deliver 121 --as ORC`, once ORC has accepted it | `refused: missing or blank: --saw; deliver needs what was seen, asked or why` | Add `--saw` with what you ran and saw. |
+| `cotx check 121 --as ORC --saw fine`, once it is delivered | `refused: only MAG may check ticket 121, not ORC` | Only the issuer checks. Let that room do it. |
 | `cotx set rule:SWD/permission --as SWT --in home/rule --title t` | `refused: only ORC may set rule:SWD/permission, not SWT` | A room changes what is its own. Ask the room that is named. |
 | `cotx issue --as MAG --to NOPE --in a --title t --uat u` | `refused: no room NOPE; name a room that exists` | Use a room id that exists, or install its department. |
 | `cotx issue --as MAG --to MAG --in a --title t --uat u` | `refused: --to is the issuer MAG; name another room` | Name another room. |

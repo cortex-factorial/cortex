@@ -174,3 +174,5 @@ Read [KNOWN-ISSUES.md](KNOWN-ISSUES.md) before you start. Questions: [FAQ](docs/
 Cortex Harness is MIT licensed ([LICENSE](LICENSE)); skills made by others keep their own terms ([THIRD_PARTY.md](THIRD_PARTY.md)).
 
 Designed and directed by me. Code written with Claude, under the same ledger it was building.
+
+Contributor: Prajuk Kongrugpawndamrong ([@gcoderbh](https://github.com/gcoderbh)), whose work is behind `cotx help <command>`, the `--kind` and `--room` filters, `cotx retire`, `--body-file`, the settings merge and the checks on three systems.

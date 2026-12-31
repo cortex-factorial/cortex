@@ -30,7 +30,7 @@ Not tested. The tests and the install steps have only been run on Windows.
 
 ## Is the search smart?
 
-It is keyword search: a row must hold all the words you give.
+It is keyword search: a row must hold all the words you give. When none does, rows that hold some of them are listed as near matches.
 
 ## What about passwords and keys?
 
