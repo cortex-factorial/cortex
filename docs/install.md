@@ -72,7 +72,7 @@ The first line lists each praxis with its departments, then the departments. The
 
 ## The two hooks
 
-`init` writes `.claude\settings.json` into each room folder: the two hooks and the list of secret files below. If a different one is there already, also one you have edited, `init` leaves it and prints `is there; left as it is: cotx hooks`. Such a file gets no list from `init`. `cotx hooks --restore` adds our two hooks and leaves the others. By hand, add the two entries with the full path of your `cotx.exe`, backslashes doubled:
+`init` writes `.claude\settings.json` into each room folder: the two hooks and the list of secret files below. If a different one is there already, also one you have edited, `init` leaves it and prints `is there; left as it is: cotx hooks`. Such a file gets no list from `init`. `cotx hooks --restore` adds our two hooks and the missing lines of the list behind your own, removes nothing, and keeps the old file as `settings.before-cotx.json`. By hand, add the two entries with the full path of your `cotx.exe`, backslashes doubled:
 
 ```json
 {
@@ -119,7 +119,7 @@ The same file holds `permissions.deny` rules, taken from `<home>\.cotx\praxis\de
 
 It also keeps a room from a harmless file of these names, such as a public certificate in a `.pem` file or a folder called `.env`.
 
-**Turn it off.** For a room that exists, delete lines from `permissions.deny` in its `.claude\settings.json`, or the whole list; running `init` again does not put them back. For rooms made later, edit `deny.json`, or make it `[]`. An upgrade replaces `deny.json` with the shipped one.
+**Turn it off.** For a room that exists, delete lines from `permissions.deny` in its `.claude\settings.json`, or the whole list; running `init` again does not put them back. `cotx hooks --restore` does, in a file where it has to put a hook back; make `deny.json` `[]` first if you do not want that. For rooms made later, edit `deny.json`, or make it `[]`. An upgrade replaces `deny.json` with the shipped one.
 
 ## Upgrade
 

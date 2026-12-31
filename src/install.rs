@@ -249,6 +249,11 @@ fn gap(memory: &Connection, path: &Path) -> Result<Option<String>> {
             "settings.json is not valid JSON; mend it by hand".into(),
         ));
     }
+    if !memory.query_row(sql::SHAPE, [text], |row| row.get(0))? {
+        return Ok(Some(
+            "settings.json has permissions or hooks in an unknown shape; mend it by hand".into(),
+        ));
+    }
     let mut missing = Vec::new();
     for (event, word) in HOOKS {
         if !memory.query_row(sql::HAS_HOOK, [text, event, word], |row| row.get(0))? {
@@ -360,6 +365,7 @@ pub fn hooks(file: &Path, restore: bool, leave: bool) -> Result<String> {
         }
         let old = fs::read_to_string(&path).map_err(lost)?;
         let mut text = old.trim_start_matches('\u{feff}').to_string();
+        let added: i64 = memory.query_row(sql::DENY_GONE, [&text, &deny], |row| row.get(0))?;
         for (event, word) in HOOKS {
             if !memory.query_row(sql::HAS_HOOK, [&text, event, word], |row| row.get(0))? {
                 let place = format!("$.hooks.{event}");
@@ -367,18 +373,15 @@ pub fn hooks(file: &Path, restore: bool, leave: bool) -> Result<String> {
                     memory.query_row(sql::JOIN_LIST, [&text, &ours, &place], |row| row.get(0))?;
             }
         }
-        text = memory.query_row(
-            sql::JOIN_LIST,
-            [text.as_str(), &ours, "$.permissions.allow"],
-            |row| row.get(0),
-        )?;
-        let open: i64 = memory.query_row(sql::DENY_GONE, [&text, &deny], |row| row.get(0))?;
+        for list in ["$.permissions.allow", "$.permissions.deny"] {
+            text = memory.query_row(sql::JOIN_LIST, [&text, &ours, list], |row| row.get(0))?;
+        }
         fs::write(path.with_file_name("settings.before-cotx.json"), old).map_err(lost)?;
         fs::write(&path, text).map_err(lost)?;
         let mut line =
             format!("{folder}: hooks are back; the old file is settings.before-cotx.json");
-        if open > 0 {
-            line.push_str(&format!("; {open} secret-file deny lines are not in it"));
+        if added > 0 {
+            line.push_str(&format!("; {added} secret-file deny lines added"));
         }
         lines.push(line);
     }

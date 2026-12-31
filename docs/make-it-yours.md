@@ -142,11 +142,11 @@ cotx hooks --restore
 cotx hooks --leave
 ```
 
-The first names the rooms and what is missing. The second adds the two hooks of Cortex, leaves the other hooks and settings, and keeps the old file as `settings.before-cotx.json`. The third keeps your no: the assistant does not bring it up again until something else is missing. `--restore` does not touch a file with `disableAllHooks`, or one that is not valid JSON.
+The first names the rooms and what is missing. The second adds the two hooks of Cortex and the missing secret-file deny lines, removes none of your hooks, settings or lines, and keeps the old file as `settings.before-cotx.json`. The third keeps your no: the assistant does not bring it up again until something else is missing. `--restore` does not touch a file with `disableAllHooks`, one that is not valid JSON, or one whose `permissions` or `hooks` have another shape.
 
 ## Change which secret files a room may not read
 
-Each room's `.claude\settings.json` has a `permissions.deny` list; you can add or remove lines. `init` copies it from `<home>\.cotx\praxis\departments\core\deny.json` into rooms that have no settings file yet, and leaves a file that is there as it is, so what you removed stays removed.
+Each room's `.claude\settings.json` has a `permissions.deny` list; you can add or remove lines. `init` copies it from `<home>\.cotx\praxis\departments\core\deny.json` into rooms that have no settings file yet, and leaves a file that is there as it is, so what you removed stays removed. Only `cotx hooks --restore` adds the lines again, when it has to put a hook back.
 
 ```json
 "Read(//**/secret-notes.txt)"

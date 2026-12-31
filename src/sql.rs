@@ -258,6 +258,16 @@ SELECT json_pretty(json_set(?1, ?3, json((
   )))))
 ";
 
+pub const SHAPE: &str = "
+SELECT json_type(?1) = 'object'
+  AND coalesce(json_type(?1, '$.permissions'), 'object') = 'object'
+  AND coalesce(json_type(?1, '$.permissions.allow'), 'array') = 'array'
+  AND coalesce(json_type(?1, '$.permissions.deny'), 'array') = 'array'
+  AND coalesce(json_type(?1, '$.hooks'), 'object') = 'object'
+  AND coalesce(json_type(?1, '$.hooks.SessionStart'), 'array') = 'array'
+  AND coalesce(json_type(?1, '$.hooks.UserPromptSubmit'), 'array') = 'array'
+";
+
 pub const DENY_GONE: &str = "
 SELECT count(*) FROM json_each(?2) AS line
 WHERE line.value NOT IN (SELECT value FROM json_each(?1, '$.permissions.deny'))

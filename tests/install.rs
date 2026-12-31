@@ -914,7 +914,7 @@ fn hooks_written_over_are_named_on_the_card_and_put_back_beside_the_others() {
         back.contains("projects/orc: settings.json is not valid JSON"),
         "{back}"
     );
-    assert!(back.contains("deny lines are not in it"), "{back}");
+    assert!(back.contains("secret-file deny lines added"), "{back}");
     assert_eq!(home.read("projects/orc/.claude/settings.json"), "not json");
     assert_eq!(
         home.read("projects/software/.claude/settings.before-cotx.json"),
@@ -1138,4 +1138,77 @@ fn a_retired_key_stays_retired_through_init_and_a_rerun_of_skills() {
         home.ok(&["get", "skill:more/kotlin"])
             .contains("\nretired; ")
     );
+}
+
+#[test]
+fn restore_adds_the_secret_file_lines_behind_the_owners_own() {
+    let home = Home::new();
+    home.ok(&["init", "software"]);
+    let place = "projects/software/.claude/settings.json";
+    let mine = r#"{"permissions":{"deny":["Read(mine.secret)","Read(.env.*)","Bash(rm:*)"]},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"other"}]}]},"model":"x"}"#;
+    fs::write(home.home.join(place), mine).unwrap();
+    let said = home.ok(&["hooks", "--restore"]);
+    let text = home.read(place);
+    let sql = home.sql();
+    let (first, total, different, hooks, order): (String, i64, i64, i64, String) = sql
+        .query_row(
+            "SELECT
+              (SELECT group_concat(value, ',') FROM json_each(?1, '$.permissions.deny') WHERE key < 3),
+              (SELECT count(*) FROM json_each(?1, '$.permissions.deny')),
+              (SELECT count(DISTINCT value) FROM json_each(?1, '$.permissions.deny')),
+              json_array_length(?1, '$.hooks.SessionStart'),
+              (SELECT group_concat(key, ',') FROM json_each(?1))",
+            [&text],
+            |row| row.try_into(),
+        )
+        .unwrap();
+    assert_eq!(first, "Read(mine.secret),Read(.env.*),Bash(rm:*)", "{text}");
+    let shipped: i64 = sql
+        .query_row(
+            "SELECT json_array_length(?1)",
+            [home.read(".cotx/praxis/departments/core/deny.json")],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        (total, different, hooks),
+        (shipped + 2, shipped + 2, 2),
+        "{text}"
+    );
+    assert_eq!(order, "permissions,hooks,model", "{text}");
+    assert!(
+        said.contains(&format!("; {} secret-file deny lines added", shipped - 1)),
+        "{said}"
+    );
+    assert_eq!(
+        home.read("projects/software/.claude/settings.before-cotx.json"),
+        mine
+    );
+    home.ok(&["hooks", "--restore"]);
+    home.ok(&["init", "software"]);
+    assert_eq!(home.read(place), text);
+}
+
+#[test]
+fn settings_that_cannot_be_merged_are_named_and_left_as_they_are() {
+    let home = Home::new();
+    home.ok(&["init", "software"]);
+    let place = "projects/software/.claude/settings.json";
+    for broken in [
+        "{\"model\":",
+        "[1]",
+        "{\"permissions\":\"all\"}",
+        "{\"permissions\":{\"deny\":\"Read(x)\"}}",
+        "{\"permissions\":{\"allow\":{}}}",
+        "{\"hooks\":[]}",
+        "{\"hooks\":{\"SessionStart\":{}}}",
+    ] {
+        fs::write(home.home.join(place), broken).unwrap();
+        let said = home.ok(&["hooks", "--restore"]);
+        assert!(
+            said.contains("projects/software: settings.json ") && said.contains("; not touched"),
+            "{broken}: {said}"
+        );
+        assert_eq!(home.read(place), broken);
+    }
 }

@@ -71,7 +71,7 @@ hooks not taken over: C:\Users\you\Downloads\some-skills\hooks
 cotx hooks [--restore|--leave]
 ```
 
-Names the rooms whose `settings.json` lacks the two hooks of Cortex. With `--restore` it puts them back beside the hooks and settings that are there, and keeps the old file as `settings.before-cotx.json`. `--leave` keeps the owner's no in the ledger: the card stays quiet until another room or another hook is missing.
+Names the rooms whose `settings.json` lacks the two hooks of Cortex. With `--restore` it puts them back beside the hooks and settings that are there, adds the missing [secret-file deny lines](install.md#secret-files-a-room-may-not-read) behind your own, and keeps the old file as `settings.before-cotx.json`. It changes only a file that lacks a hook, and refuses one it cannot read as JSON. `--leave` keeps the owner's no in the ledger: the card stays quiet until another room or another hook is missing.
 
 ```
 > cotx hooks
