@@ -389,7 +389,7 @@ A refused command writes nothing, prints one line and exits with code 1.
 |---|---|---|
 | `cotx check 110 --as MAG --saw again` | `refused: ticket 110 is closed; check needs it delivered` | A closed ticket stays closed. Issue a new one. |
 | `cotx check 121 --as MAG --saw again` | `refused: ticket 121 is issued; check needs it delivered` | Wait until the receiver has delivered. |
-| `cotx check 121 --as MAG --saw "partly done"`, once it is delivered | `refused: answer 1 does not begin with pass ...; ticket 121 stays open` | Reject it with what is wrong, or issue a ticket for the part that is left. |
+| `cotx check 121 --as MAG --saw partly`, once it is delivered | `refused: answer 1 does not begin with pass (partly, not run or not seen is no pass)` and how to write it | Reject it with what is wrong, or issue a ticket for the part that is left. |
 | `cotx deliver 121 --as ORC`, once ORC has accepted it | `refused: missing or blank: --saw; deliver needs what was seen, asked or why` | Add `--saw` with what you ran and saw. |
 | `cotx check 121 --as ORC --saw fine`, once it is delivered | `refused: only MAG may check ticket 121, not ORC` | Only the issuer checks. Let that room do it. |
 | `cotx set rule:SWD/permission --as SWT --in home/rule --title t` | `refused: only ORC may set rule:SWD/permission, not SWT` | A room changes what is its own. Ask the room that is named. |
