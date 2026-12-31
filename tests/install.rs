@@ -1212,3 +1212,47 @@ fn settings_that_cannot_be_merged_are_named_and_left_as_they_are() {
         assert_eq!(home.read(place), broken);
     }
 }
+
+#[test]
+fn a_skill_page_shows_the_notes_of_the_ledger_and_stays_in_its_folder() {
+    let home = Home::new();
+    home.ok(&["init", "software"]);
+    let key = "skill:ORC/orc-checks";
+    let set = |body: &str| {
+        let line = [
+            "set",
+            key,
+            "--as",
+            "ORC",
+            "--in",
+            "home/skill",
+            "--title",
+            "checks",
+            "--body",
+            body,
+        ];
+        let said = home.ok(&line);
+        said.split(' ').next().unwrap().to_string()
+    };
+    let noted = set("open: .cotx/skills/orc-checks/SKILL.md\nLOCAL-NOTE: never on Fridays");
+    let page = home.ok(&["get", key]);
+    assert!(
+        page.contains("\nLOCAL-NOTE: never on Fridays\nfolder of its files: "),
+        "{page}"
+    );
+    let outside = home.home.join("SKILL.md");
+    fs::write(&outside, "outside text").unwrap();
+    for path in [
+        outside.display().to_string().replace('\\', "/"),
+        "../../SKILL.md".into(),
+    ] {
+        set(&format!("open: .cotx/skills/{path}"));
+        let page = home.ok(&["get", key]);
+        assert!(!page.contains("outside text"), "{page}");
+    }
+    let older = home.ok(&["get", &noted]);
+    assert!(
+        older.contains("LOCAL-NOTE") && !older.contains("folder of its files"),
+        "{older}"
+    );
+}

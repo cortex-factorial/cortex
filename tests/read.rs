@@ -363,3 +363,32 @@ fn me_lists_every_ticket_and_rule() {
     assert_eq!(shown.len(), 40);
     assert_eq!(shown.last(), Some(&"ticket 00"));
 }
+
+#[test]
+fn ls_refuses_a_step_kind_and_quotes_a_path_with_a_space() {
+    let bench = Bench::new();
+    bench.refused(&["ls", "--kind", "deliver"], "cotx find");
+    for number in 0..13 {
+        let title = format!("note {number}");
+        bench.succeeds(&[
+            "log",
+            "--as",
+            "WEB",
+            "--in",
+            "my shop/page",
+            "--kind",
+            "fact",
+            "--title",
+            &title,
+        ]);
+    }
+    let first = bench.succeeds_lines(&["ls", "my shop/page"]);
+    let next = "more: cotx ls \"my shop/page\" --page 2";
+    assert!(first.ends_with(next), "{first}");
+}
+
+#[test]
+fn find_refuses_more_words_than_it_can_weigh() {
+    let bench = Bench::new();
+    bench.refused(&["find", &"zq ".repeat(1100)], "at most 200 words");
+}

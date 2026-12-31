@@ -23,6 +23,9 @@ const KINDS: [&str; 12] = [
     "reject", "cancel",
 ];
 
+const STEPS: [&str; 6] = ["accept", "deliver", "wait", "check", "reject", "cancel"];
+const FIND_WORDS: usize = 200;
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Filter<'a> {
     pub kind: Option<&'a str>,
@@ -179,8 +182,16 @@ fn one(ledger: &Connection, what: &str, all: bool) -> Result<String> {
         return Ok(out);
     }
     let skill = found.key.as_ref().filter(|key| key.starts_with("skill:"));
-    match skill.and_then(|_| manual(ledger, &found.body)) {
+    let current = replaced(ledger, &found)?.is_empty();
+    match skill
+        .filter(|_| current)
+        .and_then(|_| manual(ledger, &found.body))
+    {
         Some((folder, text)) => {
+            let noted = found.body.lines().map(str::trim);
+            for line in noted.filter(|line| !line.starts_with("open: ") && !text.contains(line)) {
+                let _ = write!(out, "\n{line}");
+            }
             let folder = shown(&folder);
             let _ = write!(out, "\nfolder of its files: {folder}\n{}", text.trim_end());
         }
@@ -222,9 +233,9 @@ fn manual(ledger: &Connection, body: &str) -> Option<(PathBuf, String)> {
         .lines()
         .find_map(|line| line.strip_prefix("open: .cotx/"))?;
     let named = Path::new(named);
-    let plain = named
-        .components()
-        .all(|part| matches!(part, Component::Normal(_)));
+    let plain = named.components().all(
+        |part| matches!(part, Component::Normal(name) if !name.to_string_lossy().contains(':')),
+    );
     if !plain || !named.starts_with("skills") || named.file_name()? != "SKILL.md" {
         return None;
     }
@@ -237,6 +248,11 @@ fn manual(ledger: &Connection, body: &str) -> Option<(PathBuf, String)> {
 
 pub fn ls(ledger: &Connection, path: &str, page: usize, filter: Filter) -> Result<String> {
     let (kind, room) = filter.checked()?;
+    if STEPS.contains(&kind) {
+        return refuse(format!(
+            "ls lists tickets, not their steps; use --kind issue, or cotx find \"<words>\" --kind {kind}"
+        ));
+    }
     let old = filter.old;
     let path = path.trim_end_matches('/');
     let (skip, low, high) = if path.is_empty() {
@@ -282,7 +298,11 @@ pub fn ls(ledger: &Connection, path: &str, page: usize, filter: Filter) -> Resul
         ));
     }
     if more {
-        let mut next = format!("more: cotx ls {path}");
+        let mut next = if path.contains(char::is_whitespace) {
+            format!("more: cotx ls \"{path}\"")
+        } else {
+            format!("more: cotx ls {path}")
+        };
         for (name, value) in [("--kind", kind), ("--room", room)] {
             if !value.is_empty() {
                 let _ = write!(next, " {name} {value}");
@@ -310,6 +330,9 @@ pub fn find(
         .partition(|word| word.chars().count() >= 3);
     if long_words.is_empty() && short_words.is_empty() {
         return refuse("no words to find; write cotx find \"<words>\"");
+    }
+    if long_words.len() + short_words.len() > FIND_WORDS {
+        return refuse(format!("find takes at most {FIND_WORDS} words"));
     }
     let under = under.trim_end_matches('/');
     let mut hits = search(ledger, &long_words, &short_words, under, true, filter)?;

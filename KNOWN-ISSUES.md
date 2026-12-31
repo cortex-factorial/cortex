@@ -41,6 +41,9 @@
 - A crash in the hook can leave a `.tmp` file in `.cotx\waiting`. The next start of a room chat removes it once it is over an hour old; what it held is not stored.
 - `cotx skills` groups by names, not by meaning, and there is no command to take a set out again.
 - A room finds a skill of an added set by keyword: the words must be in its name or description. When no row holds every word, rows that hold some are listed as near matches.
+- Near matches are chosen by the words of three letters or more. A row that holds only a shorter word, such as `C#`, is listed when the search has no longer word that matches.
+- `cotx get skill:<ROOM>/<name>` prints the skill's file as it is on disk. A secret someone wrote into that file is not masked.
+- `cotx retire` needs this version. An earlier build opened on the same ledger shows the reason as the text of the rule.
 - Backups are made at chat start, one a day, the last 14 kept, on the same disk as the ledger.
 - History is protected against normal use only. Whoever owns the machine can remove the triggers and edit the file.
 
