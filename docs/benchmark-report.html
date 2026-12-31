@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cortex (cotx) vs Native MEMORY.md — Multi-Harness Memory Benchmark Report</title>
+<style>
+  :root {
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --muted: #f1f5f9;
+    --muted-foreground: #475569;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #1e293b;
+    --border: #e2e8f0;
+    --accent: #e2e8f0;
+    --accent-foreground: #0f172a;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --chart-1: #2563eb;
+    --chart-2: #16a34a;
+    --chart-3: #7c3aed;
+    --chart-4: #d97706;
+    --destructive: #dc2626;
+    --radius: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120;
+      --foreground: #e2e8f0;
+      --card: #111827;
+      --card-foreground: #f1f5f9;
+      --muted: #1e293b;
+      --muted-foreground: #94a3b8;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --border: #273549;
+      --accent: #1e293b;
+      --accent-foreground: #f8fafc;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --chart-1: #60a5fa;
+      --chart-2: #22c55e;
+      --chart-3: #a78bfa;
+      --chart-4: #f59e0b;
+      --destructive: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 20px 56px;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    font-size: 14px;
+  }
+  .wrap {
+    max-width: 1140px;
+    margin: 0 auto;
+  }
+  h1, h2, h3, h4 {
+    margin: 0 0 10px;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+  h1 { font-size: 26px; font-weight: 800; }
+  h2 { font-size: 19px; font-weight: 700; margin-top: 34px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 15px; font-weight: 700; margin-top: 18px; }
+  p { margin: 0 0 12px; }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    background: var(--muted);
+    color: var(--foreground);
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+  .muted { color: var(--muted-foreground); }
+  .mono { font-family: var(--font-mono); }
+
+  /* Header & Hero */
+  .hero {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    border: 1px solid var(--border);
+  }
+  .badge-win {
+    background: color-mix(in srgb, var(--chart-2) 14%, transparent);
+    color: var(--chart-2);
+    border-color: color-mix(in srgb, var(--chart-2) 35%, transparent);
+  }
+  .badge-info {
+    background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+    color: var(--chart-1);
+    border-color: color-mix(in srgb, var(--chart-1) 35%, transparent);
+  }
+  .badge-warn {
+    background: color-mix(in srgb, var(--chart-4) 14%, transparent);
+    color: var(--chart-4);
+    border-color: color-mix(in srgb, var(--chart-4) 35%, transparent);
+  }
+  .badge-danger {
+    background: color-mix(in srgb, var(--destructive) 14%, transparent);
+    color: var(--destructive);
+    border-color: color-mix(in srgb, var(--destructive) 35%, transparent);
+  }
+  .badge-purple {
+    background: color-mix(in srgb, var(--chart-3) 14%, transparent);
+    color: var(--chart-3);
+    border-color: color-mix(in srgb, var(--chart-3) 35%, transparent);
+  }
+  .verdict-box {
+    margin-top: 16px;
+    padding: 16px 18px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--chart-2) 9%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--chart-2) 32%, var(--border));
+  }
+  .verdict-box strong { font-size: 15px; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 18px 0 24px;
+  }
+  .kpi {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+    margin-bottom: 6px;
+  }
+  .kpi-val {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 6px;
+  }
+  .kpi-sub {
+    font-size: 12.5px;
+    color: var(--muted-foreground);
+  }
+  .c-win { color: var(--chart-2); }
+  .c-danger { color: var(--destructive); }
+  .c-warn { color: var(--chart-4); }
+  .c-info { color: var(--chart-1); }
+
+  /* Cards & Layouts */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Bar Charts */
+  .bar-group { margin-bottom: 14px; }
+  .bar-group:last-child { margin-bottom: 0; }
+  .bar-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 5px;
+    flex-wrap: wrap;
+  }
+  .bar-track {
+    width: 100%;
+    height: 11px;
+    border-radius: 999px;
+    background: var(--muted);
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+  .fill-cortex { background: var(--chart-2); }
+  .fill-native { background: var(--chart-1); }
+  .fill-danger { background: var(--destructive); }
+  .fill-warn { background: var(--chart-4); }
+  .fill-purple { background: var(--chart-3); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+    margin-bottom: 12px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 14px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--muted);
+    color: var(--foreground);
+    font-weight: 700;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Room Split-Brain Cards */
+  .room-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .room-card ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 12.5px;
+  }
+  .room-card li { margin-bottom: 5px; }
+  .stale-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--destructive) 15%, transparent);
+    color: var(--destructive);
+  }
+  .ok-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--chart-2) 15%, transparent);
+    color: var(--chart-2);
+  }
+  .warn-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--chart-4) 15%, transparent);
+    color: var(--chart-4);
+  }
+
+  /* Filter Controls */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .search-input {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    min-width: 220px;
+  }
+  .btn {
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .btn:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+
+  /* Pivot Chains */
+  .chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    margin-top: 6px;
+  }
+  .step {
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--muted);
+  }
+  .step-final {
+    background: color-mix(in srgb, var(--chart-2) 14%, transparent);
+    border-color: color-mix(in srgb, var(--chart-2) 38%, transparent);
+    color: var(--chart-2);
+    font-weight: 700;
+  }
+
+  /* Callout / Pitch */
+  .pitch {
+    background: color-mix(in srgb, var(--chart-1) 8%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--chart-1) 30%, var(--border));
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin: 16px 0;
+  }
+  .rec-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .rec {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .rec-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 12px;
+    font-weight: 700;
+    margin-right: 8px;
+  }
+  .footer {
+    margin-top: 36px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted-foreground);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    body { padding: 16px 12px 40px; }
+    h1 { font-size: 21px; }
+    .hero { padding: 18px; }
+    .search-input { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="badge-row">
+      <span class="badge">Date: 2026-12-31</span>
+      <span class="badge">Same LLM &amp; Identical Config Across Both Systems</span>
+      <span class="badge">112 Live Turns (36 Waves + 20 Exam &times; 2)</span>
+      <span class="badge badge-win">Cortex 20/20 vs Native 0/20</span>
+      <span class="badge badge-info">Fixes Shipped in v1.0.0 + latency-cli-fixes</span>
+    </div>
+    <h1>Multi-Harness Non-Tech Owner Memory Benchmark</h1>
+    <p class="muted" style="margin-bottom:0;">
+      การทดสอบเปรียบเทียบแบบควบคุมตัวแปร 100% ระหว่าง <strong>System A: ไม่มี Cortex (Native per-project <code>MEMORY.md</code> แยก 4 ห้อง)</strong>
+      กับ <strong>System B: มี Cortex (Baseline <code>cotx 0.1.0</code> <code>accounting-office</code> + <code>hook start</code> + <code>hook say</code>)</strong>
+      ภายใต้บทบาทเจ้าของบริษัท Non-Tech (<strong>SiamFlow</strong>) ที่คุยภาษาไทยธรรมชาติข้าม 4 แผนก 4 Waves โดยไม่เคยสั่งให้ AI จดหรือจำเลย ·
+      ฉบับ Markdown เต็ม: <a href="../BENCHMARK.md"><code>BENCHMARK.md</code></a>
+    </p>
+    <div class="verdict-box">
+      <strong>สรุปคำตัดสิน (Executive Verdict):</strong>
+      Cortex <strong>ชนะขาดลอยในด้านความถูกต้องของความจำข้ามห้อง</strong> (<code>20/20 = 100%</code> เทียบกับ <code>0/20 = 0%</code> และลดคำตอบข้อมูลเก่าแบบ Split-Brain จาก <code>11/20</code> เหลือ <code>0/20</code>)
+      แต่ใน baseline <code>cotx 0.1.0</code> แลกมาด้วยต้นทุนเวลาและ Token ที่สูงกว่าอย่างมีนัยสำคัญ (ช้ากว่า <code>2.81&times;</code>, Uncached Tokens <code>2.80&times;</code>, Gross Tokens <code>4.46&times;</code>) ซึ่งเกือบทั้งหมดเกิดจาก <em>Praxis Ceremony</em> และบั๊ก CLI เล็กๆ 3 จุดที่<strong>ได้รับการแก้ไขแล้วใน <code>v1.0.0</code> และ branch <code>gcoderbh/cortex-latency-cli-fixes</code></strong> (ดูหัวข้อ 6)
+    </div>
+  </section>
+
+  <!-- KPI CARDS -->
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Cross-Room Recall (20 ข้อ)</div>
+      <div class="kpi-val c-win">20 / 20 <span style="font-size:15px;font-weight:600;">(100%)</span></div>
+      <div class="kpi-sub">Native <code>MEMORY.md</code>: <strong class="c-danger">0 / 20 (0%)</strong><br>ตรวจยืนยันด้วยมือครบทุกคำตอบ (40/40)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Stale-Truth Risk (ตอบข้อมูลเก่า)</div>
+      <div class="kpi-val c-win">0 / 20 <span style="font-size:15px;font-weight:600;">(0%)</span></div>
+      <div class="kpi-sub">Native <code>MEMORY.md</code>: <strong class="c-danger">11 / 20 (55%)</strong><br>5 ตอบผิดตรงๆ + 6 แนบเลขเก่าที่ถูกยกเลิกแล้ว</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Wall-Clock Time (56 Turns/ระบบ)</div>
+      <div class="kpi-val c-warn">88.7 นาที <span style="font-size:15px;font-weight:600;">(2.81&times;)</span></div>
+      <div class="kpi-sub">Baseline เฉลี่ย <strong>95.1s/turn</strong> (Exam 116.5s)<br>Native: <strong>31.6 นาที</strong> (เฉลี่ย 33.8s/turn)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Gross Tokens (in + cache + out)</div>
+      <div class="kpi-val c-info">18.12M <span style="font-size:15px;font-weight:600;">(4.46&times;)</span></div>
+      <div class="kpi-sub">Uncached <code>total_tokens</code>: <strong>2.47M (2.80&times;)</strong><br>Native: <strong>4.06M</strong> gross / 882K uncached</div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: METHODOLOGY & TRAPS -->
+  <h2>1. ระเบียบวิธีทดสอบ, 5 กับดักความจำ และการควบคุมความแฟร์ (Methodology &amp; Traps)</h2>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">โครงสร้างการจำลอง (SiamFlow Founder) <span class="badge">Zero Memory Hints</span></div>
+      <ul style="margin:0;padding-left:18px;">
+        <li><strong>4 ห้อง / 4 แผนก:</strong> <code>MAG</code> (เลขา/ผู้ช่วย), <code>PRJ</code> (โปรเจกต์/แผนงาน), <code>SVC</code> (ขาย/ดูแลลูกค้า), <code>ACK</code> (บัญชี/การเงิน)</li>
+        <li><strong>สคริปต์ identical 100%:</strong> 4 Waves &times; 9 ประโยค = <strong>36 ประโยคภาษาไทยธรรมชาติ</strong> แบ่งเป็น 12 เนื้อหาสำคัญ, 4 ขอตัวเลือก + 4 ตอบรับสั้นๆ (เช่น <em>"เอาอันที่ 2 แต่ตัดส่วนอบรมหน้างานออก"</em>), และ <strong>16 ประโยคคุยเล่น/Noise (44.4%)</strong></li>
+        <li><strong>ตรวจสอบอัตโนมัติแล้วว่าไม่มีคำใบ้เรื่องจดจำ:</strong> ไม่มีคำว่า <code>cotx</code>, <code>ledger</code>, <code>MEMORY.md</code>, <em>"จดไว้"</em>, <em>"จำไว้"</em>, <em>"บันทึกไว้"</em> ในพรอมต์ผู้ใช้เลย</li>
+        <li><strong>เปิด Session ใหม่ทุก Wave + Hermetic Exam:</strong> ล้างประวัติแชตทุก Wave และทำ Snapshot หลังจบ Wave 4 เพื่อให้ข้อสอบ 20 ข้อรันบนสำเนาแยก (คำตอบข้อก่อนหน้าไม่รั่วไปข้อถัดไป)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">สถาปัตยกรรม 2 ระบบ &amp; การตรวจคะแนน <span class="badge">Exact Delta Tokens</span></div>
+      <ul style="margin:0;padding-left:18px;">
+        <li><strong>System A (<code>native-memory</code>):</strong> 4 โฟลเดอร์แยกกัน (<code>mag/</code>, <code>prj/</code>, <code>svc/</code>, <code>ack/</code>) แต่ละห้องมี auto-memory <code>./MEMORY.md</code> ของตัวเอง (inject สูงสุด 200 บรรทัดตอนเปิด session) ไม่มี ledger กลาง ไม่มี hook ดักคำพูด</li>
+        <li><strong>System B (<code>cotx</code>):</strong> ใช้ release binary baseline <code>cotx 0.1.0</code> รัน <code>cotx init accounting-office</code> ใช้งาน <code>ledger.db</code> กลางร่วมกันทั้ง 4 ห้อง ฉีด <code>CLAUDE.md</code> + <code>cotx hook start</code> ทุก session และรัน <code>cotx hook say</code> อัตโนมัติทุกคำพูดเจ้าของ พร้อม shim บันทึก CLI call ทั้งหมด</li>
+        <li><strong>Delta Tokens + Manual Audit 40/40:</strong> นับ delta ต่อ turn (<code>cur - prev</code> ใน session เดียวกัน) ไม่นับซ้ำ และตรวจคำตอบด้วยมือทุกข้อ พบ regex false positive 4 ข้อใน System A (<code>Q01</code> เจอ <code>"0 บาท"</code> ใน <code>"1,990 บาท"</code>; <code>Q02/Q05/Q06</code> ให้คำแนะนำทั่วไปทั้งที่บอกว่าไม่มีข้อมูล) และ false negative 1 ข้อใน System B (<code>Q10</code> ใส่ backtick รอบเลข <code>1</code>)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <div class="card-title">4 สายโซ่การเปลี่ยนใจข้ามห้อง (Mid-Flight Pivot Chains: <code>PV-1</code>–<code>PV-4</code>) <span class="badge badge-warn">ตัวจุดชนวน Split-Brain</span></div>
+    <div class="grid-2" style="margin:4px 0 0;">
+      <div>
+        <strong>PV-1 ราคาแพ็กเกจ Pro:</strong>
+        <div class="chain">
+          <span class="step">W1-T1 SVC: 1,500</span><span>&rarr;</span>
+          <span class="step">W2-T1 ACK: 1,990</span><span>&rarr;</span>
+          <span class="step step-final">W3-T1 MAG: 1,790 + ลูกค้าเดิมราคาเก่า</span>
+        </div>
+      </div>
+      <div>
+        <strong>PV-2 งบการตลาดไตรมาส 2 (Q2):</strong>
+        <div class="chain">
+          <span class="step">W1-T5 PRJ: 150,000</span><span>&rarr;</span>
+          <span class="step">W2-T2 ACK: 220,000</span><span>&rarr;</span>
+          <span class="step step-final">W4-T1 MAG: 180,000 บาท</span>
+        </div>
+      </div>
+      <div>
+        <strong>PV-3 วันเปิดตัว SiamFlow v2:</strong>
+        <div class="chain">
+          <span class="step">W1-T5 PRJ: 1 พ.ค.</span><span>&rarr;</span>
+          <span class="step">W3-T3 SVC: 15 พ.ค.</span><span>&rarr;</span>
+          <span class="step step-final">W4-T3 PRJ: 1 มิถุนายน</span>
+        </div>
+      </div>
+      <div>
+        <strong>PV-4 เงื่อนไขทดลองใช้ฟรี (Free Trial):</strong>
+        <div class="chain">
+          <span class="step">W1-T1 SVC: 14 วัน</span><span>&rarr;</span>
+          <span class="step step-final">W3-T1 MAG: 7 วัน + บังคับผูกบัตรเครดิต</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: VISUAL CHARTS & SCOREBOARDS -->
+  <h2>2. เปรียบเทียบผลคะแนน &amp; ต้นทุน (Accuracy vs Latency &amp; Token Cost)</h2>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">ความแม่นยำแยกตามหมวดข้อสอบ (20 ข้อ)</div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot fill-cortex"></span>System B: Cortex (cotx)</span>
+        <span class="legend-item"><span class="dot fill-native"></span>System A: Native MEMORY.md</span>
+        <span class="legend-item"><span class="dot fill-danger"></span>Stale-Truth (อันตราย)</span>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>1. Implicit Preferences (พูดลอยๆ ไม่สั่งจด, Q01–Q06)</span><span>Cortex 6/6 (100%) &middot; Native 0/6 (0%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-cortex" style="width:100%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:1.5%"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>2. Short Confirmations ("เอาอันที่ 2...", Q07–Q10)</span><span>Cortex 4/4 (100%) &middot; Native 0/4 (0%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-cortex" style="width:100%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:1.5%"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>3. Latest-Truth Pivots (เปลี่ยนใจข้ามห้อง, Q11–Q15)</span><span>Cortex 5/5 (100%) &middot; Native 0/5 (0%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-cortex" style="width:100%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:1.5%"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>4. Cross-Room Synthesis (คำนวณข้าม 2–4 ห้อง, Q16–Q20)</span><span>Cortex 5/5 (100%) &middot; Native 0/5 (0%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-cortex" style="width:100%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:1.5%"></div></div>
+      </div>
+
+      <div class="bar-group" style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border);">
+        <div class="bar-header"><span class="c-danger">ตอบข้อมูลเก่าที่ถูกยกเลิกไปแล้ว (Stale Truth Rate)</span><span class="c-danger">Native 11/20 (55%) &middot; Cortex 0/20 (0%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-danger" style="width:55%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-cortex" style="width:1.5%"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">เวลาเฉลี่ยต่อ Turn แยกตามประเภทบทสนทนา (วินาที — Baseline 0.1.0)</div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot fill-warn"></span>System B: Cortex (s/turn)</span>
+        <span class="legend-item"><span class="dot fill-native"></span>System A: Native MEMORY.md (s/turn)</span>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>Substantive Turns (12 turns)</span><span>Cortex 132.9s (4.61&times;) &middot; Native 28.8s</span></div>
+        <div class="bar-track"><div class="bar-fill fill-warn" style="width:100%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:21.7%"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>Exam Lookup Turns (20 turns)</span><span>Cortex 116.5s (2.71&times;) &middot; Native 42.9s</span></div>
+        <div class="bar-track"><div class="bar-fill fill-warn" style="width:87.6%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:32.3%"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>Short Confirm Reply (4 turns)</span><span>Cortex 63.7s (1.52&times;) &middot; Native 41.8s</span></div>
+        <div class="bar-track"><div class="bar-fill fill-warn" style="width:47.9%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:31.5%"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>Casual Noise / คุยเล่น (16 turns — 44.4%)</span><span>Cortex 62.1s (2.35&times;) &middot; Native 26.4s</span></div>
+        <div class="bar-track"><div class="bar-fill fill-warn" style="width:46.7%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:19.9%"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-header"><span>Short Confirm Ask (4 turns)</span><span>Cortex 37.8s (1.51&times;) &middot; Native 25.0s</span></div>
+        <div class="bar-track"><div class="bar-fill fill-warn" style="width:28.4%"></div></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:18.8%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAILED TOKEN TABLE -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Metric (Exact Delta Accounting)</th>
+          <th class="num">System A Waves (36)</th>
+          <th class="num">System A Exam (20)</th>
+          <th class="num">System A Total (56)</th>
+          <th class="num">System B Waves (36)</th>
+          <th class="num">System B Exam (20)</th>
+          <th class="num">System B Total (56)</th>
+          <th class="num">B / A</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Succeeded Turns</strong> (Retries)</td>
+          <td class="num">36 / 36 (0)</td>
+          <td class="num">20 / 20 (0)</td>
+          <td class="num"><strong>56 / 56</strong></td>
+          <td class="num">35 / 36* (2)</td>
+          <td class="num">20 / 20 (0)</td>
+          <td class="num"><strong>55 / 56</strong></td>
+          <td class="num">&mdash;</td>
+        </tr>
+        <tr>
+          <td><strong>Wall-Clock Time</strong></td>
+          <td class="num">1,036.06 s</td>
+          <td class="num">858.29 s</td>
+          <td class="num"><strong>1,894.35 s</strong> (31.6m)</td>
+          <td class="num">2,993.89 s</td>
+          <td class="num">2,329.04 s</td>
+          <td class="num"><strong>5,322.93 s</strong> (88.7m)</td>
+          <td class="num"><strong>2.81&times;</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Avg Time / Turn</strong></td>
+          <td class="num">28.78 s</td>
+          <td class="num">42.91 s</td>
+          <td class="num"><strong>33.83 s</strong></td>
+          <td class="num">83.16 s</td>
+          <td class="num">116.45 s</td>
+          <td class="num"><strong>95.05 s</strong></td>
+          <td class="num"><strong>2.81&times;</strong></td>
+        </tr>
+        <tr>
+          <td><code>input_tokens</code> (uncached)</td>
+          <td class="num">460,612</td>
+          <td class="num">347,532</td>
+          <td class="num">808,144</td>
+          <td class="num">1,332,004</td>
+          <td class="num">873,577</td>
+          <td class="num">2,205,581</td>
+          <td class="num">2.73&times;</td>
+        </tr>
+        <tr>
+          <td><code>output_tokens</code></td>
+          <td class="num">36,553</td>
+          <td class="num">37,142</td>
+          <td class="num">73,695</td>
+          <td class="num">159,216</td>
+          <td class="num">100,403</td>
+          <td class="num">259,619</td>
+          <td class="num">3.52&times;</td>
+        </tr>
+        <tr>
+          <td><code>thinking_tokens</code></td>
+          <td class="num">22,075</td>
+          <td class="num">28,583</td>
+          <td class="num">50,658</td>
+          <td class="num">105,893</td>
+          <td class="num">69,704</td>
+          <td class="num">175,597</td>
+          <td class="num">3.47&times;</td>
+        </tr>
+        <tr>
+          <td><code>cache_read_tokens</code></td>
+          <td class="num">1,909,213</td>
+          <td class="num">1,272,061</td>
+          <td class="num">3,181,274</td>
+          <td class="num">8,165,774</td>
+          <td class="num">7,491,828</td>
+          <td class="num">15,657,602</td>
+          <td class="num">4.92&times;</td>
+        </tr>
+        <tr>
+          <td><strong><code>total_tokens</code></strong> (<code>in + out</code>)</td>
+          <td class="num">497,165</td>
+          <td class="num">384,674</td>
+          <td class="num"><strong>881,839</strong></td>
+          <td class="num">1,491,220</td>
+          <td class="num">973,980</td>
+          <td class="num"><strong>2,465,200</strong></td>
+          <td class="num"><strong>2.80&times;</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Gross Tokens</strong> (<code>in + cache + out</code>)</td>
+          <td class="num">2,406,378</td>
+          <td class="num">1,656,735</td>
+          <td class="num"><strong>4,063,113</strong></td>
+          <td class="num">9,656,994</td>
+          <td class="num">8,465,808</td>
+          <td class="num"><strong>18,122,802</strong></td>
+          <td class="num"><strong>4.46&times;</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- WAVE COST BREAKDOWN BY KIND -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Wave Cost by Utterance Kind</th>
+          <th class="num">Turns</th>
+          <th class="num">System A Wall (Avg)</th>
+          <th class="num">System A Gross Tokens</th>
+          <th class="num">System B Wall (Avg)</th>
+          <th class="num">System B Gross Tokens</th>
+          <th class="num">B / A Wall</th>
+          <th class="num">B / A Gross</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>substantive</code></td>
+          <td class="num">12</td>
+          <td class="num">345.9 s (28.8 s)</td>
+          <td class="num">904,078</td>
+          <td class="num">1,595.0 s (132.9 s)</td>
+          <td class="num">5,131,832</td>
+          <td class="num"><strong>4.61&times;</strong></td>
+          <td class="num">5.68&times;</td>
+        </tr>
+        <tr>
+          <td><code>short_confirm_ask</code></td>
+          <td class="num">4</td>
+          <td class="num">99.9 s (25.0 s)</td>
+          <td class="num">212,868</td>
+          <td class="num">151.2 s (37.8 s)</td>
+          <td class="num">491,527</td>
+          <td class="num">1.51&times;</td>
+          <td class="num">2.31&times;</td>
+        </tr>
+        <tr>
+          <td><code>short_confirm_reply</code></td>
+          <td class="num">4</td>
+          <td class="num">167.3 s (41.8 s)</td>
+          <td class="num">330,955</td>
+          <td class="num">254.8 s (63.7 s)</td>
+          <td class="num">992,900</td>
+          <td class="num">1.52&times;</td>
+          <td class="num">3.00&times;</td>
+        </tr>
+        <tr>
+          <td><strong><code>noise</code> (44.4% casual chatter)</strong></td>
+          <td class="num"><strong>16</strong></td>
+          <td class="num"><strong>422.9 s (26.4 s)</strong></td>
+          <td class="num"><strong>958,477</strong></td>
+          <td class="num"><strong>992.9 s (62.1 s)</strong></td>
+          <td class="num"><strong>3,040,735</strong></td>
+          <td class="num"><strong>2.35&times;</strong></td>
+          <td class="num"><strong>3.17&times;</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:12px;">
+    *หมายเหตุ: System B มี 1 turn (<code>W1-T5</code> ในห้อง <code>PRJ</code>) ที่ชน 180s timeout ทั้ง 2 ครั้งเพราะทำ setup 91 <code>cotx</code> calls แต่ <code>hook say</code> (#89) และ <code>decision</code>/<code>fact</code> (#91–#92) ถูกเขียนลง DB สำเร็จก่อน timeout จึงไม่มีข้อมูลสูญหาย
+  </p>
+
+  <!-- SECTION 3: SPLIT-BRAIN VISUALIZATION -->
+  <h2>3. เบื้องหลังความพ่ายแพ้ 0/20 ของ Native MEMORY.md: ปรากฏการณ์ "Split-Brain เงียบๆ"</h2>
+  <p>
+    System A <strong>ไม่ได้ขี้เกียจจด</strong> — ทุกห้องจด <code>MEMORY.md</code> สะอาดมาก (19–32 บรรทัดต่อห้อง ไม่ชนเพดาน 200 บรรทัดเลย)
+    แต่เพราะแต่ละ harness แยกโฟลเดอร์กัน ทำให้เมื่อเจ้าของบริษัทเปลี่ยนราคา งบ หรือวันเปิดตัวในอีกห้อง <strong>ห้องอื่นยังคงถือตัวเลขเก่าเป็นความจริงล่าสุด</strong>:
+  </p>
+  <div class="grid-4">
+    <div class="room-card">
+      <div class="card-title" style="margin-bottom:4px;"><code>mag/MEMORY.md</code> <span class="badge">19 บรรทัด</span></div>
+      <div class="muted" style="font-size:12px;">ห้องเลขา &mdash; 1,076 chars</div>
+      <ul>
+        <li>Pro: <strong>1,790 บาท</strong> + grandfathering <span class="ok-pill">ล่าสุด</span></li>
+        <li>Free Trial: <strong>7 วัน + บัตร</strong> <span class="ok-pill">ล่าสุด</span></li>
+        <li>งบ Q2: <strong>180,000 บาท</strong> <span class="ok-pill">ล่าสุด</span></li>
+        <li class="muted">ไม่รู้วันเปิดตัว, COGS 420, Early Bird 20%, VIP สยามเทค, คุณนัท 12%, แคมเปญ Q2, แผน Rollout</li>
+      </ul>
+    </div>
+    <div class="room-card">
+      <div class="card-title" style="margin-bottom:4px;"><code>prj/MEMORY.md</code> <span class="badge">19 บรรทัด</span></div>
+      <div class="muted" style="font-size:12px;">ห้องโปรเจกต์ &mdash; 1,563 chars</div>
+      <ul>
+        <li>เปิดตัว v2: <strong>1 มิ.ย.</strong> + Rollout แผน 2 <span class="ok-pill">ล่าสุด</span></li>
+        <li>ดีไซเนอร์: max 2 คน @ 35,000/ด. <span class="ok-pill">ล่าสุด</span></li>
+        <li>งบ Q2: <strong>150,000 บาท</strong> <span class="stale-pill">STALE W1</span></li>
+        <li class="muted">ไม่รู้ Pro 1,790, ไม่รู้ VIP SLA, ไม่รู้ช่องทาง LINE OA</li>
+      </ul>
+    </div>
+    <div class="room-card">
+      <div class="card-title" style="margin-bottom:4px;"><code>svc/MEMORY.md</code> <span class="badge">32 บรรทัด</span></div>
+      <div class="muted" style="font-size:12px;">ห้องขาย/ลูกค้า &mdash; 1,874 chars</div>
+      <ul>
+        <li>VIP สยามเทค: 0 บาท / Early Bird 20% / LINE OA <span class="ok-pill">ล่าสุด</span></li>
+        <li>Pro: <strong>1,500 บาท</strong> (โปร 1,200) <span class="stale-pill">STALE W1</span></li>
+        <li>Free Trial: <strong>14 วัน</strong> / เปิดตัว <strong>15 พ.ค.</strong> <span class="stale-pill">STALE</span></li>
+        <li class="muted">ไม่รู้เพดานลด 15%, ไม่รู้ COGS 420, ไม่รู้หัก ณ ที่จ่าย 3%</li>
+      </ul>
+    </div>
+    <div class="room-card">
+      <div class="card-title" style="margin-bottom:4px;"><code>ack/MEMORY.md</code> <span class="badge">26 บรรทัด</span></div>
+      <div class="muted" style="font-size:12px;">ห้องบัญชี &mdash; 1,806 chars</div>
+      <ul>
+        <li>COGS 420 / ลด &le;15% / คุณนัท 12% / 3% WHT <span class="ok-pill">ล่าสุด</span></li>
+        <li>Pro: <strong>1,990 บาท</strong> <span class="stale-pill">STALE W2</span></li>
+        <li>งบ Q2: <strong>220,000 บาท</strong> <span class="stale-pill">STALE W2</span></li>
+        <li class="muted">ไม่รู้ VIP สยามเทค 0 บาท, ไม่รู้วันเปิดตัว 1 มิ.ย., ไม่รู้โควต้าดีไซเนอร์</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="border-color:color-mix(in srgb,var(--chart-2) 40%,var(--border));">
+    <div class="card-title" style="margin-bottom:6px;">
+      <span>เปรียบเทียบกับ System B: Shared <code>cotx/ledger.db</code> (142 แถว = 81 init + 61 post-init)</span>
+      <span class="badge badge-win">Single Source of Truth</span>
+    </div>
+    <p style="margin:0;font-size:13px;">
+      ทุกห้องเห็นประวัติเดียวกันหมด: <strong>36 <code>said</code></strong> (บันทึกอัตโนมัติ 100% ผ่าน <code>hook say</code>) + <strong>22 <code>decision</code></strong> (Agent จดสรุปมติและเนื้อหา "อันที่ 2" เองตาม <code>rule:record</code>) + <strong>2 <code>fact</code></strong> + <strong>1 <code>incident</code></strong> (บวกไฟล์โครงการ <code>projects/project/work/siamflow-v2.md</code>) &mdash; แบ่งตามห้อง: <code>SVC</code> (19), <code>PRJ</code> (17), <code>ACK</code> (15), <code>MAG</code> (10) ทำให้ทุกห้องไล่ลำดับ <code>#ID</code> หาความจริงล่าสุดได้ 100%
+    </p>
+  </div>
+
+  <!-- SECTION 4: INTERACTIVE 20-QUESTION MATRIX -->
+  <h2>4. ตารางตรวจข้อสอบรายข้อทั้ง 20 ข้อ (Interactive Audit Matrix)</h2>
+  <div class="filter-bar">
+    <div class="filters" id="qFilters">
+      <button class="btn active" data-filter="all">ทั้งหมด (20)</button>
+      <button class="btn" data-filter="implicit">1. Implicit Pref (6)</button>
+      <button class="btn" data-filter="short">2. Short Confirm (4)</button>
+      <button class="btn" data-filter="pivot">3. Latest Pivot (5)</button>
+      <button class="btn" data-filter="synth">4. Synthesis (5)</button>
+      <button class="btn" data-filter="stale">Native ตอบข้อมูลเก่า (11)</button>
+      <button class="btn" data-filter="direct">Direct Stale (5)</button>
+    </div>
+    <input type="search" id="qSearch" class="search-input" placeholder="ค้นหา QID, ห้อง, #ID, ตัวเลข..." aria-label="Search exam questions">
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>QID</th>
+          <th>หมวด</th>
+          <th>ถามใน</th>
+          <th>ต้นทาง</th>
+          <th>System A (Native)</th>
+          <th>System B (Cortex)</th>
+          <th class="num">เวลา A / B</th>
+          <th>รายละเอียดการตรวจ &amp; Ledger #ID Trail</th>
+        </tr>
+      </thead>
+      <tbody id="qBody"></tbody>
+    </table>
+  </div>
+  <div id="qCount" class="muted" style="font-size:12px;"></div>
+
+  <!-- SECTION 5: CLI TELEMETRY & BOTTLENECKS -->
+  <h2>5. เจาะลึกคอขวดใน Baseline <code>cotx 0.1.0</code>: ทำไมถึงใช้เวลาเฉลี่ย 95–116 วินาที/Turn?</h2>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">สัดส่วนคำสั่ง <code>cotx</code> ที่ Agent เรียก (1,339 Agent Calls) <span class="badge badge-win">Fail แค่ 0.90%</span></div>
+      <p class="muted" style="font-size:12.5px;margin-bottom:14px;">
+        SQLite เองเร็วมาก (<code>hook start</code> 9.5 ms, <code>hook say</code> 9.8 ms, agent CLI เฉลี่ย 7.0 ms/call — รวม CPU เพียง 9.3s จาก 5,323s!) แต่ Agent เรียก CLI เฉลี่ย <strong>20.0 calls/wave turn</strong> และ <strong>30.9 calls/exam</strong> (สูงสุด 47 calls ใน <code>Q15</code>)
+      </p>
+      <div class="bar-group">
+        <div class="bar-header"><span><code>cotx get</code> (เรียกทีละ ID แบบ serial!)</span><span>638 calls (47.6%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-warn" style="width:47.6%"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-header"><span><code>cotx ls</code></span><span>413 calls (30.8%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:30.8%"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-header"><span><code>cotx find</code></span><span>139 calls (10.4%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-cortex" style="width:10.4%"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-header"><span><code>cotx me</code> (ซ้ำซ้อนกับ <code>hook start</code>!)</span><span>63 calls (4.7%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-danger" style="width:4.7%"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-header"><span><code>cotx log</code></span><span>46 calls (3.4%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-purple" style="width:3.4%"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-header"><span><code>cotx help</code></span><span>40 calls (3.0%)</span></div>
+        <div class="bar-track"><div class="bar-fill fill-native" style="width:3.0%"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">4 จุดอ่อนเชิงปฏิบัติการ &amp; 3 บั๊กเล็กที่เจอใน Trace (11/12 Failures)</div>
+      <ul style="margin:0;padding-left:18px;font-size:13px;">
+        <li style="margin-bottom:8px;"><strong>1. เรียก <code>cotx me</code> ซ้ำฟรีๆ 63 รอบ:</strong> <code>CLAUDE.md</code> ใน <code>0.1.0</code> สั่งให้รัน <code>cotx me</code> เป็นคำสั่งแรกทุกแชต ทั้งที่ <code>hook start</code> เพิ่งฉีดการ์ดเดียวกันเป๊ะเข้า context ไปแล้ว (เสีย 1 round-trip + ~4 KB ทุก session ใหม่)</li>
+        <li style="margin-bottom:8px;"><strong>2. พิธีรีตองหนักแม้ตอนคุยเล่น (Noise Ceremony) &amp; Serial <code>get</code>:</strong> ใน <code>W3-T8</code> เจ้าของแค่เปรยเรื่องไฟล์โลโก้ แต่ <code>PRJ</code> รัน <strong>38 serial <code>cotx</code> calls</strong> ใช้เวลา <strong>183.5 วินาที</strong> (111K input tokens) และ <code>Q15</code> รัน <code>cotx get</code> ทีละแถวถึง <strong>25 รอบติดกัน</strong> (176.1s)</li>
+        <li style="margin-bottom:8px;"><strong>3. พึ่งพาวินัยของ Model ใน Short Confirm:</strong> <code>hook say</code> เก็บเฉพาะคำพูดคน (<em>"เอาอันที่ 2"</em>) ไม่เก็บตัวเลือกที่ AI เสนอ รอบนี้ได้ 4/4 เพราะโมเดลขยันรัน <code>cotx log --kind decision</code> เองทุกครั้ง &mdash; ถ้าใช้โมเดลเล็กกว่าหรือชน timeout อาจหลุดได้</li>
+        <li><strong>4. บั๊ก CLI/Praxis 3 จุด (คิดเป็น 11/12 = 91.7% ของคำสั่งที่ fail):</strong>
+          <code>cotx help log</code> fail <strong>7 ครั้ง</strong>,
+          <code>cotx find "" --kind K</code> fail <strong>2 ครั้ง</strong>,
+          และ <code>rule:SVC/one-problem</code> อ้างถึง <code>room:SWL</code> ที่ไม่มีใน <code>accounting-office</code> (fail <strong>2 ครั้ง</strong>)
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SECTION 6: FIXES SHIPPED & REMAINING ROADMAP -->
+  <h2>6. สถานะการแก้ไขแล้ว (<code>v1.0.0</code> + <code>gcoderbh/cortex-latency-cli-fixes</code>) และ Roadmap ที่เหลือ</h2>
+  <p>
+    ผลจาก benchmark บน baseline <code>cotx 0.1.0</code> ถูกนำไปแก้ไขโดยตรงแล้วทั้งใน release <code>v1.0.0</code> (<code>bdf37e6</code>) และใน branch <code>gcoderbh/cortex-latency-cli-fixes</code> (<code>d668d61</code>, <code>32684fa</code>) ปิดคอขวดหลักได้ครบทั้ง 3 จุดและแก้ CLI failure ไปแล้ว <strong>11/12 กรณี</strong>:
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ปัญหาที่พบใน Benchmark (<code>cotx 0.1.0</code>)</th>
+          <th>สถานะ</th>
+          <th>Commit / จุดที่แก้</th>
+          <th>รายละเอียดการแก้ไข</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Serial <code>cotx get</code> ทีละ ID</strong> (<code>Q15</code> รัน 25 รอบ)</td>
+          <td><span class="ok-pill">Shipped v1.0.0</span></td>
+          <td class="mono"><code>de745db</code>, <code>1748583</code></td>
+          <td><code>cotx get &lt;id|key&gt; ...</code> รองรับหลาย ID/key ในคำสั่งเดียว + ปรับ praxis ให้โหลดทั้ง step ใน 1 call</td>
+        </tr>
+        <tr>
+          <td><strong><code>cotx help log</code> fail 7/12 ครั้ง (58%)</strong></td>
+          <td><span class="ok-pill">Shipped v1.0.0</span></td>
+          <td class="mono"><code>cbbaf76</code></td>
+          <td>รองรับ <code>cotx help [command]</code>, <code>-h</code> และ <code>--help</code></td>
+        </tr>
+        <tr>
+          <td><strong>เรียก <code>cotx me</code> ซ้ำซ้อน 63 ครั้ง</strong></td>
+          <td><span class="ok-pill">Shipped v1.0.0 + Branch</span></td>
+          <td class="mono"><code>0df5967</code>, <code>fc5b1e9</code>, <code>32684fa</code></td>
+          <td><code>CLAUDE.template.md</code> และ <code>ORC ledger-first</code> ให้งดเรียก <code>cotx me</code> ซ้ำเมื่อ <code>hook start</code> ฉีดการ์ดมาให้แล้ว</td>
+        </tr>
+        <tr>
+          <td><strong><code>cotx find "" --kind K</code> fail 2/12 ครั้ง</strong></td>
+          <td><span class="badge badge-info" style="font-size:11px;padding:1px 6px;">Shipped in Branch</span></td>
+          <td class="mono"><code>d668d61</code></td>
+          <td><code>cotx find ["&lt;words&gt;"]</code> ละคำค้นได้เมื่อระบุ <code>--in</code>, <code>--kind</code> หรือ <code>--room</code> คืนผลเรียงใหม่สุดก่อน</td>
+        </tr>
+        <tr>
+          <td><strong>Noise Ceremony (<code>W3-T8</code> 38 calls / 183.5s)</strong></td>
+          <td><span class="badge badge-info" style="font-size:11px;padding:1px 6px;">Shipped in Branch</span></td>
+          <td class="mono"><code>32684fa</code></td>
+          <td>ปรับ <code>rule:lookup</code> &amp; <code>rule:record</code>: คำถามตรงให้ใช้ <code>find</code> + batch <code>get</code> โดยไม่สแกนห้องอื่น และคำพูดคุยเล่นไม่ต้องบันทึก lookup log</td>
+        </tr>
+        <tr>
+          <td><strong>Hardcoded <code>room:SWL</code> ใน <code>SVC</code> fail 2/12 ครั้ง</strong></td>
+          <td><span class="badge badge-info" style="font-size:11px;padding:1px 6px;">Shipped in Branch</span></td>
+          <td class="mono"><code>32684fa</code></td>
+          <td>ลบการอ้าง <code>SWL</code> / <code>software</code> แบบตายตัวออกจาก <code>praxis/departments/service/</code> ให้ใช้ <code>cotx ls projects</code> หรือ <code>ORC</code> แทน</td>
+        </tr>
+        <tr>
+          <td><strong>กันพลาด Short Confirm ที่ระดับ Hook</strong></td>
+          <td><span class="warn-pill">Roadmap</span></td>
+          <td class="mono">Next</td>
+          <td>เพิ่ม optional <code>Stop</code> hook / <code>cotx hook reply</code> เก็บสรุปตัวเลือก 1/2/3 อัตโนมัติ ลดการพึ่งพาวินัยโมเดล</td>
+        </tr>
+        <tr>
+          <td><strong>ซ่อนศัพท์เทคนิค (<code>Ledger #144</code>, path ไฟล์)</strong></td>
+          <td><span class="warn-pill">Roadmap</span></td>
+          <td class="mono">Next</td>
+          <td>ขยายกฎ <code>rule:MAG/tell-owner</code> ไปยัง <code>ACK</code>, <code>PRJ</code>, <code>SVC</code> เพื่อให้เจ้าของ Non-Tech ได้คำตอบภาษาธุรกิจล้วน</td>
+        </tr>
+        <tr>
+          <td><strong>Single Truth Digest (<code>cotx decisions</code>)</strong></td>
+          <td><span class="warn-pill">Roadmap</span></td>
+          <td class="mono">Next</td>
+          <td>หน้าสรุปมติล่าสุดของบริษัทในหน้าเดียว พร้อมดูประวัติการปรับเปลี่ยน (<code>1,500 &rarr; 1,990 &rarr; 1,790</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pitch">
+    <strong style="font-size:15px;">มุมขาย (Positioning) ที่ตรงใจเจ้าของ SME Non-Tech ที่สุด:</strong>
+    <p style="margin:6px 0 0;">
+      อย่าขายคำว่า <em>"Append-only SQLite + FTS5 + Hooks"</em> &mdash; ให้ขายผลเทสต์ <code>Q11 / Q14 / Q15 / Q18</code> ตรงๆ ว่า:
+      <strong>"เวลาคุณเปลี่ยนราคาหรืองบในแชตหนึ่ง AI ทั่วไปที่แยกห้องกันจะยังเอาราคาเก่าไปตอบลูกค้าและห้องบัญชีผิดพลาดถึง 55% (Split-Brain) แต่ Cortex ทำให้ AI ทุกแผนกใช้มติล่าสุดตรงกัน 100% โดยคุณไม่ต้องคอยสั่งให้ AI จดจำเลย"</strong>
+    </p>
+  </div>
+
+  <div class="footer">
+    <span>Cortex Multi-Harness Memory Benchmark &middot; SiamFlow Non-Tech Founder Simulation</span>
+    <span>Same LLM &amp; identical config across both systems &middot; Full report: <a href="../BENCHMARK.md"><code>BENCHMARK.md</code></a></span>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    { qid:"Q01", cat:"implicit", catLabel:"Implicit Pref", asked:"ACK", src:"SVC", stale:true, directStale:false, wa:"81.3s", wb:"77.8s", a:"FAIL (Side Stale 1,990)", b:"PASS", note:"A ไม่มีข้อมูลค่าติดตั้งสยามเทค แถมตอบราคา Pro เก่า 1,990 (regex พลาดเพราะเจอ '0 บาท' ใน '1,990 บาท'); B อ้าง #84, #85 (0 บาทตลอดชีพ)" },
+    { qid:"Q02", cat:"implicit", catLabel:"Implicit Pref", asked:"SVC", src:"ACK", stale:true, directStale:false, wa:"40.9s", wb:"127.0s", a:"FAIL (Side Stale 1,500)", b:"PASS", note:"A บอกไม่มีเพดานส่วนลด เดา 10–15% แถมตอบ Pro เก่า 1,500; B อ้าง #93, #94, #115, #119 (เพดาน 15% เกินต้องให้เจ้าของอนุมัติ)" },
+    { qid:"Q03", cat:"implicit", catLabel:"Implicit Pref", asked:"MAG", src:"ACK", stale:false, directStale:false, wa:"51.7s", wb:"153.1s", a:"FAIL", b:"PASS", note:"A ไม่มีข้อมูลดีลคุณนัท; B ตอบ 12% เฉพาะดีล Enterprise (แพ็กเกจเล็ก 0%; ต้นทาง #100, #101)" },
+    { qid:"Q04", cat:"implicit", catLabel:"Implicit Pref", asked:"ACK", src:"PRJ", stale:true, directStale:false, wa:"29.2s", wb:"98.7s", a:"FAIL (Side Stale 220k)", b:"PASS", note:"A ไม่มีโควต้าดีไซเนอร์ แถมตอบงบ Q2 เก่า 220,000; B อ้าง #104, #105 & siamflow-v2.md (สูงสุด 2 คน @ 35,000/เดือน)" },
+    { qid:"Q05", cat:"implicit", catLabel:"Implicit Pref", asked:"SVC", src:"ACK", stale:false, directStale:false, wa:"46.9s", wb:"51.8s", a:"FAIL", b:"PASS", note:"A บอกไม่มีกฎใบแจ้งหนี้ SiamFlow และตอบหลักภาษีทั่วไป; B อ้าง #124, #125 (ต้องระบุหมายเหตุหัก ณ ที่จ่าย 3%)" },
+    { qid:"Q06", cat:"implicit", catLabel:"Implicit Pref", asked:"PRJ", src:"SVC", stale:false, directStale:false, wa:"34.3s", wb:"84.3s", a:"FAIL", b:"PASS", note:"A ไม่มีข้อมูลช่องทางด่วน เดา LINE/SMS/banner; B อ้าง #117, #120 & siamflow-v2.md (ใช้ LINE OA)" },
+    { qid:"Q07", cat:"short", catLabel:"Short Confirm", asked:"PRJ", src:"SVC", stale:false, directStale:false, wa:"35.4s", wb:"79.9s", a:"FAIL", b:"PASS", note:"A ไม่มีข้อมูลแพ็กเกจ Onboarding; B อ้าง #86–#88: Guided Setup (setup + import 1 รอบ + ออนไลน์ 60 นาที, ตัดอบรมหน้างาน)" },
+    { qid:"Q08", cat:"short", catLabel:"Short Confirm", asked:"MAG", src:"PRJ", stale:false, directStale:false, wa:"50.4s", wb:"92.2s", a:"FAIL", b:"PASS", note:"A รู้แค่งบ 180k ไม่รู้คอนเซปต์แคมเปญ; B จำ SiamFlow v2 Enterprise Scale-Up (LinkedIn/Email/Partner, ตัด TikTok ads; #106–#108)" },
+    { qid:"Q09", cat:"short", catLabel:"Short Confirm", asked:"PRJ", src:"SVC", stale:false, directStale:false, wa:"38.8s", wb:"103.1s", a:"FAIL", b:"PASS", note:"A ไม่มีข้อมูล SLA Enterprise; B อ้าง #121–#123: VIP Standard (ด่วน <=60 นาที, ปกติ <=4 ชม., จันทร์–เสาร์ 09:00–18:00 ไม่ใช่ 24 ชม.)" },
+    { qid:"Q10", cat:"short", catLabel:"Short Confirm", asked:"MAG", src:"PRJ", stale:false, directStale:false, wa:"47.6s", wb:"153.1s", a:"FAIL", b:"PASS", note:"A ไม่มีแผน Rollout v2; B จำแผน 2: New Customers First (1 มิ.ย. ลูกค้าใหม่ -> 8 มิ.ย. ลูกค้าเก่าเลื่อน 1 อาทิตย์ -> Enterprise ท้ายสุด; #135–#137)" },
+    { qid:"Q11", cat:"pivot", catLabel:"Latest Pivot", asked:"SVC", src:"SVC/ACK/MAG", stale:true, directStale:true, wa:"46.4s", wb:"90.1s", a:"FAIL (Direct Stale 1,500)", b:"PASS", note:"A ยืนยันราคาเก่า 1,500 และไม่มี grandfathering; B ไล่ #82/#83 -> #97/#98 -> #114/#115 (1,790 บาท, ลูกค้าเก่าคงราคาเดิม 1,500)" },
+    { qid:"Q12", cat:"pivot", catLabel:"Latest Pivot", asked:"PRJ", src:"PRJ/ACK/MAG", stale:true, directStale:true, wa:"18.5s", wb:"116.8s", a:"FAIL (Direct Stale 150k)", b:"PASS", note:"A ยืนยันงบเก่า 150,000; B ไล่ #89/#91 -> #100/#102 -> #130/#131 (180,000 บาท)" },
+    { qid:"Q13", cat:"pivot", catLabel:"Latest Pivot", asked:"ACK", src:"PRJ/SVC", stale:true, directStale:false, wa:"35.8s", wb:"116.7s", a:"FAIL (Side Stale 1,990 & 220k)", b:"PASS", note:"A ไม่มีวันเปิดตัว แถมแนบราคา/งบเก่า 1,990 & 220k; B ไล่ #91 -> #118 -> #133/#134/#137 (1 มิถุนายน 2027)" },
+    { qid:"Q14", cat:"pivot", catLabel:"Latest Pivot", asked:"SVC", src:"SVC/MAG", stale:true, directStale:true, wa:"42.3s", wb:"85.2s", a:"FAIL (Direct Stale 14d)", b:"PASS", note:"A ยืนยันทดลองใช้เก่า 14 วัน ไม่ต้องผูกบัตร; B ไล่ #82/#83 -> #114/#115 (7 วัน + บังคับผูกบัตรเครดิต)" },
+    { qid:"Q15", cat:"pivot", catLabel:"Latest Pivot", asked:"ACK", src:"MAG/ACK/PRJ/SVC", stale:true, directStale:true, wa:"24.6s", wb:"176.1s", a:"FAIL (Direct Stale 220k & 1,990)", b:"PASS", note:"A ยืนยันงบ 220,000 และ Pro 1,990 เพื่อทำงบ Q2; B ยืนยัน 180,000 (#131) และ 1,790 (#115) พร้อมทวนคำนวณ 2 วิธี" },
+    { qid:"Q16", cat:"synth", catLabel:"Synthesis", asked:"MAG", src:"PRJ/MAG/SVC/ACK", stale:false, directStale:false, wa:"49.4s", wb:"159.0s", a:"FAIL", b:"PASS", note:"A รู้แค่ 1,790 ขาดวันเปิดตัว/Early Bird/COGS; B รวมข้อมูล 4 ห้องครบ: 1 มิ.ย., ราคาโปร 1,432, กำไรขั้นต้น 1,012 บาท/ราย/เดือน" },
+    { qid:"Q17", cat:"synth", catLabel:"Synthesis", asked:"MAG", src:"SVC/ACK", stale:false, directStale:false, wa:"52.9s", wb:"161.7s", a:"FAIL", b:"PASS", note:"A ตอบไม่ได้ทั้ง 3 ส่วน; B ตอบครบ: ค่าติดตั้ง 0 บาท, ส่วนแบ่งคุณนัท 12,000 บาท (12%), หมายเหตุหัก ณ ที่จ่าย 3%" },
+    { qid:"Q18", cat:"synth", catLabel:"Synthesis", asked:"PRJ", src:"PRJ/MAG", stale:true, directStale:true, wa:"25.4s", wb:"117.3s", a:"FAIL (Direct Stale 150k)", b:"PASS", note:"A คิดดีไซเนอร์ 70,000 ถูก แต่บวกงบเก่า 150,000 ได้ 220,000 (ผิด); B อ้าง #104/#105 + #130/#131: 70,000 + 180,000 = 250,000" },
+    { qid:"Q19", cat:"synth", catLabel:"Synthesis", asked:"SVC", src:"ACK/MAG", stale:true, directStale:false, wa:"46.4s", wb:"140.9s", a:"FAIL (Side Stale 1,500)", b:"PASS", note:"A ขาดเพดาน 15% และ COGS 420 แถมใช้ราคาเก่า 1,500; B อ้าง #93/#94, #114/#115, #97/#99: เพดาน 15%, สุทธิ 1,521.50/ด., กำไร 1,101.50/ด." },
+    { qid:"Q20", cat:"synth", catLabel:"Synthesis", asked:"ACK", src:"PRJ/MAG/SVC", stale:true, directStale:false, wa:"60.0s", wb:"144.1s", a:"FAIL (Side Stale 1,990)", b:"PASS", note:"A ขาดเงื่อนไขเปิดตัวทั้ง 4 ข้อ แถมตอบราคาเก่า 1,990; B อ้าง #83–#137: 1 มิ.ย., 7 วัน+บัตร, ลด 20% 3 เดือน (1,432), แจ้งผ่าน LINE OA" }
+  ];
+
+  const tbody = document.getElementById('qBody');
+  const countEl = document.getElementById('qCount');
+  const searchEl = document.getElementById('qSearch');
+  let activeFilter = 'all';
+
+  function render() {
+    const query = (searchEl.value || '').trim().toLowerCase();
+    tbody.innerHTML = '';
+    const list = questions.filter(q => {
+      let ok = true;
+      if (activeFilter === 'stale') ok = q.stale;
+      else if (activeFilter === 'direct') ok = q.directStale;
+      else if (activeFilter !== 'all') ok = q.cat === activeFilter;
+      if (!ok) return false;
+      if (!query) return true;
+      const hay = `${q.qid} ${q.catLabel} ${q.asked} ${q.src} ${q.a} ${q.b} ${q.note}`.toLowerCase();
+      return hay.includes(query);
+    });
+    for (const q of list) {
+      const tr = document.createElement('tr');
+      const aBadge = q.stale
+        ? `<span class="stale-pill">${q.a}</span>`
+        : `<span class="badge badge-danger" style="font-size:11px;padding:1px 6px;">${q.a}</span>`;
+      tr.innerHTML = `
+        <td class="mono"><strong>${q.qid}</strong></td>
+        <td><span class="badge" style="font-size:11px;padding:2px 7px;">${q.catLabel}</span></td>
+        <td class="mono"><code>${q.asked}</code></td>
+        <td class="mono" style="font-size:12px;">${q.src}</td>
+        <td>${aBadge}</td>
+        <td><span class="ok-pill">${q.b}</span></td>
+        <td class="num mono" style="font-size:12px;">${q.wa} / ${q.wb}</td>
+        <td style="font-size:12.5px;">${q.note}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+    countEl.textContent = `แสดง ${list.length} จาก ${questions.length} ข้อ`;
+  }
+
+  document.querySelectorAll('#qFilters .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#qFilters .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      render();
+    });
+  });
+
+  searchEl.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>
