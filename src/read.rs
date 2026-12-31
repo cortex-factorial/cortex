@@ -509,6 +509,11 @@ fn card(ledger: &Connection, room: &str, budget: Option<usize>) -> Result<String
     {
         let folder = shown(&folder);
         let _ = write!(out, "\nyour folder: {folder}");
+        if budget.is_some() {
+            out.push_str(
+                "\nthis chat is already in your folder: a path like work/ starts there, no cd",
+            );
+        }
     }
     long(&mut out, "", &own.body, own.id, false);
     let mut turns = turns(ledger, room)?;

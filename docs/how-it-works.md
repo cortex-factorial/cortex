@@ -50,7 +50,7 @@ A room acts only when its chat is woken. `cotx` itself opens and wakes nothing. 
 
 `cotx me --as <room>` prints the card with every line on it; a long one is shortened. The start hook shows the same card to the chat, fitted to 9,900 characters.
 
-1. The room's code and name, the full path of its folder, then what it is, when it is used, what it needs, does and does not do.
+1. The room's code and name, the full path of its folder (at the start of a chat also a line saying the chat is already in it, so it does not go looking for `work/` elsewhere), then what it is, when it is used, what it needs, does and does not do.
 2. Tickets where it is this room's turn. The assistant room also sees questions that other rooms have asked you.
 3. Its flows: when each is used and, where the room takes part, the steps with who does them and which skill they need.
 4. Its skills: name and a short description. A set you added later is one line.
