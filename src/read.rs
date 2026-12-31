@@ -10,7 +10,7 @@ const HIT_LIMIT: usize = 700;
 const LINE_LIMIT: usize = 110;
 const SKILL_LIMIT: usize = 80;
 const LS_PAGE: usize = 12;
-const FIND_PAGE: usize = 8;
+const FIND_PAGE: usize = 5;
 const GOOD_HITS: usize = 50;
 const SHOWN_WHOLE: usize = 2;
 const ME_TICKETS: usize = 8;
@@ -224,8 +224,9 @@ pub fn find(ledger: &Connection, words: &str, under: &str, page: usize) -> Resul
             }
         }
     }
-    if hits.len() > start + FIND_PAGE {
-        let _ = write!(out, "\nmore: add --page {}", page + 1);
+    let left = hits.len().saturating_sub(start + FIND_PAGE);
+    if left > 0 {
+        let _ = write!(out, "\n{left} more: add --page {}", page + 1);
     }
     Ok(out)
 }

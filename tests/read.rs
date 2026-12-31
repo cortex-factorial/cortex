@@ -93,7 +93,7 @@ fn find_wants_every_word_in_thai_too_and_short_words_count() {
 }
 
 #[test]
-fn find_shows_two_whole_decisions_first_eight_a_page() {
+fn find_shows_two_whole_decisions_first_five_a_page() {
     let bench = Bench::new();
     for number in 0..9 {
         note(
@@ -111,12 +111,12 @@ fn find_shows_two_whole_decisions_first_eight_a_page() {
     assert_eq!(lines[0], "10 found");
     assert!(lines[1].contains("decision  about release  [a]"), "{out}");
     assert!(out.contains("characters more: cotx get"));
-    assert!(out.ends_with("more: add --page 2"));
-    assert_eq!(out.matches("  fact  ").count(), 7);
+    assert!(out.ends_with("\n5 more: add --page 2"), "{out}");
+    assert_eq!(out.matches("  fact  ").count(), 4);
     assert_eq!(out.matches("body ").count(), 1);
     let second = bench.succeeds_lines(&["find", "deploy", "--page", "2"]);
-    assert_eq!(second.lines().count(), 3, "{second}");
-    assert!(!second.contains("body "));
+    assert_eq!(second.lines().count(), 6, "{second}");
+    assert!(!second.contains("body ") && !second.contains("more:"));
 }
 
 #[test]
@@ -144,6 +144,12 @@ fn find_offers_near_matches_under_a_label_when_no_row_holds_all() {
     assert!(short.contains("near matches") && short.contains("otp login"));
     let mixed = bench.succeeds_lines(&["find", "zzzz pa"]);
     assert!(mixed.contains("near matches") && mixed.contains("login page"));
+    for number in 0..6 {
+        note(&bench, "fact", "a", &format!("login {number}"), "");
+    }
+    let many = bench.succeeds_lines(&["find", "why login"]);
+    assert_eq!(many.lines().count(), 8, "{many}");
+    assert!(many.ends_with("\n3 more: add --page 2"), "{many}");
     let none = bench.succeeds_lines(&["find", "zzzz yyyy"]);
     assert!(none.starts_with("nothing has all of") && !none.contains("near"));
 }
