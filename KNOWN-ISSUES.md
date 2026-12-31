@@ -49,6 +49,6 @@
 
 ## Platforms
 
-- The tests have only been run on Windows. `.github/workflows/ci.yml` asks GitHub to run them and a release build on Windows, macOS and Linux; it has not run yet.
+- The tests and a release build pass on GitHub's Windows, macOS and Linux machines (`.github/workflows/ci.yml`). The installer and the install steps have only been run on Windows, and no chat has worked with Cortex on macOS or Linux.
 - The project room, and each praxis (`accounting-office`, `software-house`, `web-studio`) as a whole set, have not been tried in live chats. Neither has the setup path (`fde`).
 - **`bridge-card`, `service-handoff` and `service-reply` are new.** They install and the flows name them, but no chat has worked with them on a real board or a real customer yet.

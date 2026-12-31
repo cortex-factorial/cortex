@@ -14,7 +14,7 @@ $env:COTX_OLD = "C:\path\to\earlier\cotx.exe"
 cargo test --test upgrade -- --ignored
 ```
 
-The tests have only been run on Windows. `.github/workflows/ci.yml` runs the format check, clippy, the tests one at a time and a release build on Windows, macOS and Linux; it has not run yet. The tests copy `praxis\` and `skills\` into throwaway homes, so a change there can make a test fail.
+`.github/workflows/ci.yml` runs the format check, clippy, the tests one at a time and a release build on Windows, macOS and Linux for every push. The tests copy `praxis\` and `skills\` into throwaway homes, so a change there can make a test fail.
 
 ## One matter per commit
 

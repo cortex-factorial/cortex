@@ -1,6 +1,6 @@
 # Install, upgrade, back up, move, remove
 
-Checked on Windows 11 with Windows PowerShell 5.1. Mac and Linux are not tested. Claude Code itself was not running during the check.
+Checked on Windows 11 with Windows PowerShell 5.1. On Mac and Linux only the tests and the release build have been run, not these steps. Claude Code itself was not running during the check.
 
 ## You need
 

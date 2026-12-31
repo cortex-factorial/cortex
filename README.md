@@ -162,7 +162,7 @@ The full recipe: [make it yours](docs/make-it-yours.md). Every command: [command
 - **It costs more.** More chats, more time and more tokens than asking one chat.
 - **You open the first chat of each room.** After that rooms can wake each other, where your app lets chats message each other and they run in the same permission mode.
 - **It is built for Claude Code.** The `cotx` commands run in any terminal; the room cards, settings and skills are made for Claude Code.
-- **It has been tested on Windows only.**
+- **It has been used on Windows only.** The tests also pass on GitHub's macOS and Linux machines, but the installer window is for Windows and no chat has worked with it on the other two.
 - **Secret masking catches some shapes, not all.** Keep secrets out of the folders rooms work in.
 
 Read [KNOWN-ISSUES.md](KNOWN-ISSUES.md) before you start. Questions: [FAQ](docs/faq.md).
