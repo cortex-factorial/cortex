@@ -246,3 +246,39 @@ fn upgrade_leaves_an_owners_settings_until_restore_adds_to_them() {
     }
     assert_eq!(home.ok(&["hooks"]).trim(), "every room has its two hooks");
 }
+
+#[test]
+#[ignore]
+fn upgrade_takes_a_body_from_a_file_into_an_old_ledger() {
+    let home = Home::made_by_the_old_program();
+    let (rows, settings) = (home.rows(), home.settings());
+    home.upgrade();
+    let note = home.top.join("note.txt");
+    write(&note, "first line\nsecond line\n");
+    let note = note.display().to_string();
+    let log = [
+        "log",
+        "--as",
+        "MAG",
+        "--in",
+        "tools/a",
+        "--kind",
+        "fact",
+        "--title",
+        "t",
+        "--body-file",
+    ];
+    let said = home.ok(&[&log[..], &[&note]].concat());
+    let id = said.split(' ').next().unwrap();
+    assert!(home.ok(&["get", id]).contains("first line\nsecond line"));
+    let secret = home.home.join(".env");
+    write(&secret, "plain words");
+    let secret = secret.display().to_string();
+    let output = home
+        .command(&[&log[..], &[&secret]].concat())
+        .output()
+        .unwrap();
+    assert!(text(&output.stderr).contains("deny list covers"));
+    assert_eq!(home.rows().len(), rows.len() + 1);
+    home.kept(&rows, &settings);
+}

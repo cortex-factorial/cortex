@@ -2,6 +2,8 @@
 
 Every example was run in order in one new home with the department `software`, on Windows. Lines starting with `>` are typed, the rest is printed. Numbers and dates will differ on your machine. Long output is cut where marked.
 
+`issue`, `log` and `set` take a long body in two more ways: `--body-file <path>` reads a file, and `--body -` reads standard input. The text must be UTF-8, not empty and at most 1,000,000 bytes. Known secret shapes are masked as always. A file that the [secret-file deny list](install.md#secret-files-a-room-may-not-read) names is not read. In Windows PowerShell 5.1 a pipe can turn letters outside English into `?`; use `--body-file` there.
+
 Common to all commands: `--as` is the room that acts. In a chat where the start hook has run it may be left out. Every command takes each option once. `cotx` finds its ledger beside `cotx.exe`, or in the file named by the variable `COTX_DB`.
 
 ## init
@@ -355,6 +357,7 @@ cotx init [<name> ...]
 cotx skills <folder> [--name <set>]
 cotx hooks [--restore|--leave]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
+  or --body-file F for --body; --body - reads standard input
 cotx accept <id> --as <room> [--saw S]
 cotx deliver|check|reject|cancel <id> --as <room> --saw S
 cotx wait <id> --as <room> --saw "<question to the owner>"

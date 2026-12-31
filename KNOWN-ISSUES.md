@@ -30,7 +30,8 @@
 
 ## Limits
 
-- The body of `set` goes on the command line, so it is limited by Windows to about 32,000 characters for the whole command.
+- A body given with `--body` goes on the command line, which Windows limits to about 32,000 characters. Use `--body-file` for a longer one.
+- `--body-file` refuses a file by its name and folder, using the shipped deny list and `.cotx\praxis\departments\core\deny.json`. A copy or a hard link under another name is read, and so is a file that only a line in a room's `settings.json` names. `--body -` reads whatever is piped in.
 - The room card printed at chat start holds 9,900 characters. What does not fit is counted in its last line and read with `cotx me --as <room>`; a home with many rules will not have them all in front of the chat.
 - `cotx --version` is refused. `cotx help` shows the version.
 

@@ -1,3 +1,4 @@
+mod body;
 mod hook;
 mod install;
 mod mask;
@@ -12,6 +13,7 @@ use std::fmt;
 
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
+pub use body::body;
 pub use hook::{hook, room_of};
 pub use install::{hooks, init};
 pub use mask::mask;

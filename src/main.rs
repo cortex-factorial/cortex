@@ -14,6 +14,7 @@ cotx init [<name> ...]
 cotx skills <folder> [--name <set>]
 cotx hooks [--restore|--leave]
 cotx issue --as <room> --to <room> --in <path> --title T --uat U [--body B]
+  or --body-file F for --body; --body - reads standard input
 cotx accept <id> --as <room> [--saw S]
 cotx deliver|check|reject|cancel <id> --as <room> --saw S
 cotx wait <id> --as <room> --saw "<question to the owner>"
@@ -64,13 +65,31 @@ impl Line {
 fn shape(name: &str) -> Option<Shape> {
     let (options, flags, least, most): (&[&str], &[&str], _, _) = match name {
         "issue" => (
-            &["--as", "--to", "--in", "--title", "--uat", "--body"],
+            &[
+                "--as",
+                "--to",
+                "--in",
+                "--title",
+                "--uat",
+                "--body",
+                "--body-file",
+            ],
             &[],
             0,
             0,
         ),
-        "log" => (&["--as", "--in", "--kind", "--title", "--body"], &[], 0, 0),
-        "set" => (&["--as", "--in", "--title", "--body"], &[], 1, 1),
+        "log" => (
+            &["--as", "--in", "--kind", "--title", "--body", "--body-file"],
+            &[],
+            0,
+            0,
+        ),
+        "set" => (
+            &["--as", "--in", "--title", "--body", "--body-file"],
+            &[],
+            1,
+            1,
+        ),
         "retire" => (&["--as", "--why"], &[], 1, 1),
         "get" => (&[], &["--all"], 1, usize::MAX),
         "ls" => (&["--in", "--kind", "--room", "--page"], &["--old"], 0, 1),
@@ -170,6 +189,11 @@ fn run(raw: Vec<OsString>) -> Result<String> {
         if *given != known && line.name != "me" {
             return refuse(format!("this chat is {known}, not {given}"));
         }
+    }
+    let inline = line.options.get("--body").map(String::as_str);
+    let from = line.options.get("--body-file").map(String::as_str);
+    if let Some(text) = cotx::body(&file, inline, from)? {
+        line.options.insert("--body".into(), text);
     }
     let room = line.option("--as");
     let mut ledger = cotx::open(&file)?;

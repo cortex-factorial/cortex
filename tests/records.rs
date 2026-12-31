@@ -1,5 +1,9 @@
 mod common;
 
+use std::fs;
+use std::io::Write;
+use std::process::{Command, Output, Stdio};
+
 use common::*;
 use cotx::{Note, Page};
 
@@ -331,4 +335,177 @@ fn a_retired_key_leaves_the_card_find_and_ls_until_it_is_set_again() {
             .succeeds_lines(&["find", "moo"])
             .starts_with("1 found")
     );
+}
+
+fn fed(bench: &Bench, args: &[&str], input: &[u8]) -> Output {
+    let mut child = bench
+        .command(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(input).unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn body_of(bench: &Bench, id: &str) -> String {
+    bench
+        .sql()
+        .query_row("SELECT body FROM log WHERE id = ?1", [id], |row| row.get(0))
+        .unwrap()
+}
+
+#[test]
+fn a_body_comes_from_a_file_or_standard_input_and_is_masked() {
+    let bench = Bench::new();
+    let file = bench.folder.join("note.txt");
+    fs::write(
+        &file,
+        "\u{feff}บรรทัดแรก\r\n--second\r\npassword: hunter2hunter\r\n",
+    )
+    .unwrap();
+    let file = file.display().to_string();
+    let wanted = "บรรทัดแรก\n--second\npassword: [masked]";
+    let log = [
+        "log", "--as", "WEB", "--in", "a", "--kind", "fact", "--title", "t",
+    ];
+    let set = [
+        "set",
+        "rule:WEB/x",
+        "--as",
+        "WEB",
+        "--in",
+        "a",
+        "--title",
+        "t",
+    ];
+    for start in [&ISSUE[..], &log[..], &set[..]] {
+        let mut args = start.to_vec();
+        args.extend(["--body-file", &file]);
+        let line = bench.succeeds(&args);
+        let id: String = bench
+            .sql()
+            .query_row("SELECT max(id) FROM log", [], |row| row.get::<_, i64>(0))
+            .unwrap()
+            .to_string();
+        assert_eq!(body_of(&bench, &id), wanted, "{line}");
+    }
+    let mut args = log.to_vec();
+    args.extend(["--body", "-"]);
+    let output = fed(
+        &bench,
+        &args,
+        "from stdin\r\nkey sk-ant-abcdefgh1234\r\n".as_bytes(),
+    );
+    assert!(output.status.success(), "{}", text(&output.stderr));
+    let id = id_of(&text(&output.stdout));
+    assert_eq!(body_of(&bench, &id), "from stdin\nkey [masked]");
+    let before = bench.rows();
+    for (input, expected) in [
+        (&b""[..], "is empty"),
+        (&b"\xff\xfeh\x00"[..], "is not UTF-8 text"),
+    ] {
+        let output = fed(&bench, &args, input);
+        assert!(text(&output.stderr).contains(expected), "{expected}");
+    }
+    assert_eq!(bench.rows(), before);
+    args = log.to_vec();
+    args.extend(["--body", "a", "--body-file", &file]);
+    bench.refused(&args, "not both");
+    let large = bench.folder.join("large.txt");
+    fs::write(&large, "x".repeat(1_000_001)).unwrap();
+    for (path, expected) in [
+        (large, "more than 1000000 bytes"),
+        (bench.folder.join("none.txt"), "cannot read"),
+        (bench.folder.clone(), "is not a file"),
+    ] {
+        let path = path.display().to_string();
+        let mut args = log.to_vec();
+        args.extend(["--body-file", &path]);
+        bench.refused(&args, expected);
+    }
+    bench.refused(&["get", "1", "--body-file", &file], "unknown option");
+}
+
+#[test]
+fn a_body_file_the_deny_list_covers_is_not_read() {
+    let bench = Bench::new();
+    let home = bench.folder.join("user");
+    let write = |name: &str| {
+        let path = bench.folder.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "plain words").unwrap();
+        path.display().to_string()
+    };
+    let read = |path: &str| {
+        bench
+            .command(&[
+                "log",
+                "--as",
+                "WEB",
+                "--in",
+                "a",
+                "--kind",
+                "fact",
+                "--title",
+                "t",
+                "--body-file",
+                path,
+            ])
+            .env("USERPROFILE", &home)
+            .env("HOME", &home)
+            .output()
+            .unwrap()
+    };
+    let refused = |path: &str| {
+        let before = bench.rows();
+        let output = read(path);
+        let line = text(&output.stderr);
+        assert!(line.contains("deny list covers"), "{path}: {line}");
+        assert!(!line.contains("plain words"));
+        assert_eq!(bench.rows(), before, "{path}");
+    };
+    for name in [
+        ".env",
+        "app/.env.production",
+        "app/.ENV.local",
+        "keys/server.pem",
+        "a.key",
+        "id_rsa",
+        "credentials.json",
+        ".git-credentials",
+        "user/.ssh/config",
+        "user/.aws/deep/er",
+    ] {
+        refused(&write(name));
+    }
+    write("app/x.txt");
+    refused(&format!("{}/app/../.env", bench.folder.display()));
+    for name in [".env.example", "environment.txt", "user/notes.txt"] {
+        let output = read(&write(name));
+        assert!(output.status.success(), "{name}: {}", text(&output.stderr));
+    }
+    write("praxis/departments/core/deny.json");
+    fs::write(
+        bench.folder.join("praxis/departments/core/deny.json"),
+        r#"["Read(custom.secret)","Read(//**/private/**)","Bash(rm:*)"]"#,
+    )
+    .unwrap();
+    for name in ["deep/custom.secret", "private/a/b.txt", ".env"] {
+        refused(&write(name));
+    }
+    if cfg!(windows) {
+        refused(&format!("{}::$DATA", write("id_dsa")));
+        let link = bench.folder.join("harmless");
+        let made = Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(&link)
+            .arg(home.join(".ssh"))
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{}", text(&made.stderr));
+        refused(&link.join("config").display().to_string());
+        fs::remove_dir(link).unwrap();
+    }
 }
