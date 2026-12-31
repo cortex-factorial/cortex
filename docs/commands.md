@@ -252,7 +252,7 @@ Writes down something that is not an order.
 cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
 ```
 
-Keyword search: a row must hold all the words. Decisions come first among the first hits. When no row holds them all, rows holding some of them are listed instead, best first, under the line `near matches`; they show no text, open one with `cotx get`. Five rows are shown a page; a last line says how many more there are and how to see them. Only the newest text of a key is searched; `--old` adds the replaced ones, after the current rows. `--kind` keeps one kind of row (decision, fact, incident, said, set, issue, accept, deliver, wait, check, reject, cancel) and `--room` the rows one room wrote.
+Keyword search: a row must hold all the words. Decisions come first among the first hits. When no row holds them all, rows holding some of them are listed instead, best first, under the line `near matches`; they show no text, open one with `cotx get`. Thai is written without spaces, so for near matches a Thai word is also compared three characters at a time. A word of one or two characters has no index and is looked for row by row; rows with it in the title come first. Five rows are shown a page; a last line says how many more there are and how to see them. Only the newest text of a key is searched; `--old` adds the replaced ones, after the current rows. `--kind` keeps one kind of row (decision, fact, incident, said, set, issue, accept, deliver, wait, check, reject, cancel) and `--room` the rows one room wrote.
 
 ```
 > cotx find "hyphenated words"

@@ -237,7 +237,7 @@ pub fn find(
     }
     let under = under.trim_end_matches('/');
     let mut hits = search(ledger, &long_words, &short_words, under, true, filter)?;
-    let near = hits.is_empty() && long_words.len() + short_words.len() > 1;
+    let near = hits.is_empty();
     if near {
         hits = search(ledger, &long_words, &short_words, under, false, filter)?;
     } else {
@@ -314,6 +314,16 @@ pub fn find(
 
 type Hit = (i64, bool);
 
+fn sought(word: &str, every: bool) -> Vec<String> {
+    let mut sought = vec![word.to_string()];
+    let letters: Vec<char> = word.chars().collect();
+    let thai = |letter: &char| ('\u{0E00}'..='\u{0E7F}').contains(letter);
+    if !every && letters.len() > 3 && letters.iter().any(thai) {
+        sought.extend(letters.windows(3).map(|three| three.iter().collect()));
+    }
+    sought
+}
+
 fn search(
     ledger: &Connection,
     long_words: &[&str],
@@ -324,6 +334,7 @@ fn search(
 ) -> Result<Vec<Hit>> {
     let wanted: Vec<String> = long_words
         .iter()
+        .flat_map(|word| sought(word, every))
         .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
         .collect();
     let wanted = wanted.join(if every { " AND " } else { " OR " });

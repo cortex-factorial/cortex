@@ -237,6 +237,31 @@ fn find_and_ls_narrow_by_kind_and_room() {
 }
 
 #[test]
+fn thai_written_without_spaces_is_found_by_its_parts_and_titles_come_first() {
+    let bench = Bench::new();
+    let menu = note(&bench, "fact", "a", "ลูกค้าแจ้งว่าเมนูหน้าแรกเปิดไม่ได้", "");
+    note(&bench, "fact", "a", "เครื่องพิมพ์เสีย", "");
+    let out = bench.succeeds_lines(&["find", "ลูกค้าแจ้งเมนูเปิดไม่ได้"]);
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(
+        lines[1], "near matches, each holds only some of the words:",
+        "{out}"
+    );
+    assert!(lines[2].starts_with(&format!("{menu}  ")), "{out}");
+    assert_eq!(lines.len(), 3, "{out}");
+    let title = note(&bench, "fact", "b", "งบ โฆษณา", "");
+    note(&bench, "fact", "b", "newer row", "พูดถึงงบในเนื้อ");
+    let out = bench.succeeds_lines(&["find", "งบ"]);
+    assert!(
+        out.lines()
+            .nth(1)
+            .unwrap()
+            .starts_with(&format!("{title}  ")),
+        "{out}"
+    );
+}
+
+#[test]
 fn me_shows_the_room_its_keys_and_only_its_turns() {
     let bench = Bench::new();
     bench.succeeds(&[

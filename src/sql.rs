@@ -289,7 +289,10 @@ pub fn find(with_index: bool, short_words: usize, every: bool, old: bool) -> Str
     let order = if with_index {
         format!("bm25(word, 10.0, 1.0, 4.0, 2.0, 4.0) * (1 + {count}), l.id DESC")
     } else if every {
-        String::from("l.id DESC")
+        let titled: Vec<String> = (0..short_words)
+            .map(|number| format!("(instr(lower(l.title), lower(?{})) > 0)", number + 5))
+            .collect();
+        format!("{} DESC, l.id DESC", titled.join(" + "))
     } else {
         format!("{count} DESC, l.id DESC")
     };
