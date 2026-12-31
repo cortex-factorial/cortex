@@ -468,6 +468,10 @@ pub(crate) fn start_card(ledger: &Connection, room: &str, budget: usize) -> Resu
 
 const CARD_LINE: usize = 900;
 const CARD_PERMISSION: usize = 2000;
+const SETTLED_LINE: usize = 160;
+const SETTLED_BUDGET: usize = 4000;
+const SETTLED_ROWS: usize = SETTLED_BUDGET / 20;
+const SETTLED_HEAD: &str = "settled in any room, newest first, a newer line wins; answer from a line, cotx get <id> for who, why and conditions, open work files only for what is not here:";
 const CARD_PARTS: [&str; 8] = [
     "",
     "tickets",
@@ -634,7 +638,45 @@ fn card(ledger: &Connection, room: &str, budget: Option<usize>) -> Result<String
         found.sort_by_key(|entry| (entry.part, -entry.newest));
         items.append(&mut found);
     }
-    Ok(fit(room, out, &items, omitted, budget))
+    let card = fit(room, out, &items, omitted, budget);
+    with_settled(ledger, card, budget)
+}
+
+fn with_settled(ledger: &Connection, mut card: String, budget: Option<usize>) -> Result<String> {
+    let mut settled = ledger.prepare(sql::SETTLED)?;
+    let rows = settled
+        .query_map([SETTLED_ROWS as i64], |row| {
+            let (id, title): (i64, String) = (row.get(0)?, row.get(1)?);
+            let line = format!("{id}  {}", short(&title, SETTLED_LINE));
+            Ok((line, row.get::<_, i64>(2)? as usize))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let Some(&(_, all)) = rows.first() else {
+        return Ok(card);
+    };
+    let older = |count: usize| format!("\n{count} older not shown: cotx find \"<words>\"");
+    let taken = card.chars().count() + SETTLED_HEAD.len() + 1 + older(all).len();
+    let free = budget.map_or(SETTLED_BUDGET, |limit| {
+        limit.saturating_sub(taken).min(SETTLED_BUDGET)
+    });
+    let (mut block, mut used, mut shown) = (String::new(), 0, 0);
+    for (line, _) in &rows {
+        used += line.chars().count() + 1;
+        if used > free {
+            break;
+        }
+        let _ = write!(block, "\n{line}");
+        shown += 1;
+    }
+    if shown > 0 {
+        let _ = write!(card, "\n{SETTLED_HEAD}{block}");
+    }
+    let left = all - shown;
+    let note = older(left);
+    if left > 0 && budget.is_none_or(|limit| card.chars().count() + note.len() <= limit) {
+        card.push_str(&note);
+    }
+    Ok(card)
 }
 
 fn left_out(room: &str, omitted: &[usize; CARD_PARTS.len()]) -> String {

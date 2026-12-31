@@ -124,6 +124,13 @@ pub const KEYS_FOR_ROOM: &str = concat!(
     " GROUP BY key ORDER BY key"
 );
 
+pub const SETTLED: &str = "
+SELECT id, title, count(*) OVER () FROM log
+WHERE of IS NULL AND key IS NULL AND kind IN ('decision', 'fact', 'incident')
+  AND title NOT LIKE 'asked:%'
+ORDER BY kind <> 'decision', id DESC LIMIT ?1
+";
+
 pub const TICKETS_OF_ROOM: &str = "
 WITH mine AS (
   SELECT id FROM log WHERE kind = 'issue' AND to_room = ?1

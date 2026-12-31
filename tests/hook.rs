@@ -595,3 +595,60 @@ fn a_draft_left_over_an_hour_ago_is_cleared_at_start() {
         .collect();
     assert_eq!(left, ["new.tmp", "old.other"]);
 }
+
+fn record(home: &Home, room: &str, kind: &str, title: &str) {
+    let args = [
+        "log", "--as", room, "--in", "projects", "--kind", kind, "--title", title,
+    ];
+    let output = home.command(&args).output().unwrap();
+    assert!(output.status.success(), "{}", text(&output.stderr));
+}
+
+#[test]
+fn a_card_lists_what_any_room_settled_newest_first() {
+    let home = Home::new();
+    assert!(!home.start("projects/web", "s-0").contains("settled"));
+    record(&home, "LIVE", "fact", "the door code changes on Mondays");
+    record(&home, "LIVE", "decision", "a box costs 65");
+    record(&home, "LIVE", "decision", "a box costs 70 from May");
+    record(&home, "WEB", "incident", "the form lost one order");
+    record(&home, "WEB", "fact", "asked: the price / answered: 70");
+    home.hook(
+        "say",
+        &format!(
+            r#"{{"session_id":"s-0","cwd":{},"prompt":"words only said"}}"#,
+            quoted(&home.at("projects/web"))
+        ),
+    );
+    let card = home.start("projects/web", "s-1");
+    let at = |part: &str| card.find(part).unwrap_or_else(|| panic!("{part}: {card}"));
+    assert!(at("settled") < at("a box costs 70 from May"));
+    assert!(at("a box costs 70 from May") < at("a box costs 65"));
+    assert!(at("a box costs 65") < at("the form lost one order"));
+    assert!(at("the form lost one order") < at("the door code changes"));
+    assert!(!card.contains("answered:"), "{card}");
+    assert!(!card.contains("words only said"), "{card}");
+    assert!(!card.contains("older not shown"), "{card}");
+}
+
+#[test]
+fn hundreds_of_settled_lines_drop_the_oldest_and_leave_the_rules() {
+    let home = Home::new();
+    record(&home, "LIVE", "fact", "the oldest fact");
+    for number in 0..300 {
+        let title = format!("decision {number:03} {}", "ยาว".repeat(60));
+        record(&home, "LIVE", "decision", &title);
+    }
+    let ledger = cotx::open(&home.ledger).unwrap();
+    keep(&ledger, "WEB", "rule:WEB/own", "h", "an own rule");
+    let card = home.start("projects/web", "s-1");
+    assert!(card.chars().count() <= 9_900);
+    assert!(card.contains("rule:WEB/own  an own rule"), "{card}");
+    assert!(card.contains("decision 299"), "{card}");
+    assert!(!card.contains("decision 000"), "{card}");
+    assert!(!card.contains("the oldest fact"), "{card}");
+    let shown = card.matches("  decision ").count();
+    assert!((10..40).contains(&shown), "{shown}");
+    let tail = format!("{} older not shown: cotx find", 301 - shown);
+    assert!(card.contains(&tail), "{tail}: {card}");
+}
