@@ -390,8 +390,13 @@ fn software_alone_brings_core_orc_rooms_settings_and_skills() {
     for skill in ["software-build", "devops-place-key", "read-document"] {
         let page = home.ok(&["get", &format!("skill:SWD/{skill}")]);
         let file = format!(".cotx/skills/{skill}/SKILL.md");
-        assert!(page.contains(&format!("open: {file}")), "{page}");
-        assert!(home.home.join(file).is_file(), "{skill}");
+        let whole = fs::read_to_string(home.home.join(&file)).unwrap();
+        assert!(page.contains(whole.trim_end()), "{page}");
+        let beside = home.home.join(".cotx").join("skills").join(skill);
+        let beside = beside.display().to_string().replace('\\', "/");
+        let line = format!("\nfolder of its files: {beside}\n");
+        assert!(page.contains(&line), "{line}: {page}");
+        assert!(!page.contains("open: "), "{page}");
     }
     assert!(
         out.contains("software: added") && out.contains("open a chat in:"),
@@ -703,6 +708,25 @@ fn a_card_shows_the_rules_of_its_room_in_full_and_fits_the_start_hook() {
     assert!(books.contains("projects/accounting/vault/entries.csv"));
 }
 
+#[test]
+fn no_shipped_text_sends_a_room_to_a_skill_file_or_to_a_card_it_has() {
+    let home = Home::new();
+    home.ok(&["init", "software", "web", "accounting", "service", "bridge"]);
+    let guide = home.read("CLAUDE.md");
+    assert!(guide.contains("cotx get skill:<ROOM>/<name>"), "{guide}");
+    let old: i64 = home
+        .sql()
+        .query_row(
+            "SELECT count(*) FROM log WHERE title || body LIKE '%.cotx/skills/%'
+               AND key NOT LIKE 'skill:%'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(old, 0);
+    assert!(!guide.contains(".cotx/skills") && !guide.contains(".cotx\\skills"));
+}
+
 fn write(path: &Path, text: &str) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, text).unwrap();
@@ -718,6 +742,16 @@ fn the_card_shows_the_steps_of_a_flow_and_the_skills_of_the_room() {
         "{card}"
     );
     assert!(card.contains("\nskill:SWD/eng-verify  Use when"), "{card}");
+    let how = "\nskills: cotx get skill:SWD/<name>\nskill:SWD/";
+    assert!(card.contains(how), "{card}");
+    let folder = home
+        .home
+        .join("projects")
+        .join("software")
+        .join("developer");
+    let folder = folder.display().to_string().replace('\\', "/");
+    let line = format!("\nyour folder: {folder}\n");
+    assert!(card.contains(&line), "{line}: {card}");
     assert!(
         !card.contains("orc-order") && !card.contains("skill:SWD/devops"),
         "{card}"

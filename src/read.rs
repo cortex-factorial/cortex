@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 use std::fmt::Write;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
@@ -169,7 +171,14 @@ fn one(ledger: &Connection, what: &str, all: bool) -> Result<String> {
     if let Some(uat) = &found.uat {
         long(&mut out, "uat: ", uat, id, all);
     }
-    long(&mut out, "", &found.body, id, all);
+    let skill = found.key.as_ref().filter(|key| key.starts_with("skill:"));
+    match skill.and_then(|_| manual(ledger, &found.body)) {
+        Some((folder, text)) => {
+            let folder = shown(&folder);
+            let _ = write!(out, "\nfolder of its files: {folder}\n{}", text.trim_end());
+        }
+        None => long(&mut out, "", &found.body, id, all),
+    }
     if found.receiver.is_some() {
         let mut steps = ledger.prepare(sql::STEPS)?;
         for step in steps.query_map([id], Row::from)? {
@@ -186,6 +195,37 @@ fn one(ledger: &Connection, what: &str, all: bool) -> Result<String> {
         }
     }
     Ok(out)
+}
+
+fn shown(folder: &Path) -> String {
+    let text = folder.display().to_string();
+    if cfg!(windows) {
+        text.replace('\\', "/")
+    } else {
+        text
+    }
+}
+
+fn beside(ledger: &Connection) -> Option<&Path> {
+    Path::new(ledger.path()?).parent()
+}
+
+fn manual(ledger: &Connection, body: &str) -> Option<(PathBuf, String)> {
+    let named = body
+        .lines()
+        .find_map(|line| line.strip_prefix("open: .cotx/"))?;
+    let named = Path::new(named);
+    let plain = named
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)));
+    if !plain || !named.starts_with("skills") || named.file_name()? != "SKILL.md" {
+        return None;
+    }
+    let mut page = beside(ledger)?.to_path_buf();
+    page.extend(named.components());
+    let text = String::from_utf8_lossy(&fs::read(&page).ok()?).into_owned();
+    page.pop();
+    Some((page, text))
 }
 
 pub fn ls(ledger: &Connection, path: &str, page: usize, filter: Filter) -> Result<String> {
@@ -395,6 +435,13 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
     require_room(ledger, room)?;
     let own = ledger.query_row(sql::NEWEST_OF_KEY, [format!("room:{room}")], Row::from)?;
     let mut out = format!("{room}: {}", own.title);
+    let home = beside(ledger).and_then(Path::parent);
+    if let Some(folder) = home.map(|home| home.join(&own.path))
+        && folder.is_dir()
+    {
+        let folder = shown(&folder);
+        let _ = write!(out, "\nyour folder: {folder}");
+    }
     long(&mut out, "", &own.body, own.id, false);
     let more = |out: &mut String, count: usize, what: &str| {
         if count > 0 {
@@ -448,6 +495,9 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
             let name = key.strip_prefix(&mine).unwrap_or_default();
             kind != "skill" || !named.contains(name) || used.contains(name)
         });
+        if kind == "skill" && !lines.is_empty() {
+            let _ = write!(out, "\nskills: cotx get skill:{room}/<name>");
+        }
         for (key, title, body) in lines.iter().take(ME_KEYS) {
             let for_lead =
                 known_as == "worker" && body.lines().any(|line| line == "for: orchestrator");

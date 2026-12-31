@@ -104,6 +104,7 @@ The room card: who the room is, what waits for it, its flows with their steps, i
 ```
 > cotx me --as ORC
 ORC: ORC
+your folder: C:/Users/you/cortex/projects/orc
 kind: orchestrator
 when: always
 does: Plans an order, hands it to lead rooms, checks, delivers; Keeps what is shared: the ledger (cotx, backups), library, scripts, rules, skills, departments
@@ -117,6 +118,7 @@ flow:ORC/split  not shared, and a lead room does this kind of work, also when th
   plan orchestrator (orc-checks) > issue orchestrator (orc-order) > nudge orchestrator > work lead > check orchestrator (orc-checks) > deliver orchestrator
 flow:ORC/stuck  cotx me shows a ticket not taken or waiting, or a room cannot go on
   late orchestrator > tool orchestrator > decide orchestrator > escalate orchestrator > answer owner
+skills: cotx get skill:ORC/<name>
 skill:ORC/orc-checks  Use when ORC plans a ticket or checks a result: one check for every uat item tha…
 skill:ORC/orc-order  Use when ORC hands work to a subagent or writes a ticket to another room: an ord…
 rule:ORC/ledger-first  Work from the ledger, not from the memory of this chat: cotx me --as ORC first, and compare the plan with the child tickets already issued; nothing is issued twice. A chat that was compacted or woken again does not know what it has already done.
@@ -202,6 +204,8 @@ cotx get <id|key> ... [--all]
 One row or the newest text of a key. For a ticket it also shows every step. `--all` prints long text whole.
 
 Several ids or keys may stand in one call, so a room reads what a step needs at once. Each page starts with a line `== <what was asked>`; one that is not there prints its refusal line in its place and the others are still shown. The call fails only when none is found.
+
+For a skill it prints the whole `SKILL.md` and the full path of its folder.
 
 ```
 > cotx get 110
