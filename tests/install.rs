@@ -903,3 +903,160 @@ fn hooks_written_over_are_named_on_the_card_and_put_back_beside_the_others() {
         "{left}"
     );
 }
+
+impl Home {
+    fn change(&self, key: &str, room: &str, place: &str, body: &str) -> Output {
+        self.run(&[
+            "set", key, "--as", room, "--in", place, "--title", "t", "--body", body,
+        ])
+    }
+
+    fn may(&self, key: &str, room: &str, place: &str, body: &str) {
+        let output = self.change(key, room, place, body);
+        assert!(
+            output.status.success(),
+            "{key} as {room}: {}",
+            text(&output.stderr)
+        );
+    }
+
+    fn may_not(&self, key: &str, room: &str, place: &str, body: &str, expected: &str) {
+        let before = self.all();
+        let output = self.change(key, room, place, body);
+        assert_eq!(output.status.code(), Some(1), "{key} as {room}");
+        assert_eq!(text(&output.stderr).trim_end(), expected, "{key} as {room}");
+        assert_eq!(self.all(), before, "{key} as {room}");
+    }
+}
+
+const DEVELOPER: &str = "projects/software/developer";
+const CHILD: &str = "kind: child room\nparent: SWL";
+
+fn installed() -> Home {
+    let home = Home::new();
+    home.ok(&[
+        "init",
+        "software-house",
+        "web-studio",
+        "accounting-office",
+        "fde",
+    ]);
+    home
+}
+
+#[test]
+fn a_room_cannot_change_what_is_another_rooms() {
+    let home = installed();
+    for (key, room, who) in [
+        ("rule:SWD/permission", "SWT", "ORC"),
+        ("rule:SWD/permission", "SWD", "ORC"),
+        ("rule:SWD/permission", "SWL", "ORC"),
+        ("rule:ORC/permission", "ORC", "MAG"),
+        ("rule:answer-style", "MAG", "ORC"),
+        ("rule:tickets", "SWL", "ORC"),
+        ("flow:anything", "SWL", "ORC"),
+        ("skill:anything", "SWD", "ORC"),
+        ("rule:NOPE/x", "SWD", "ORC"),
+        ("flow:SWL/build", "SWD", "SWL or ORC"),
+        ("flow:SWD/build", "SWL", "SWD or ORC"),
+        ("skill:SWD/software-build", "SWL", "SWD or ORC"),
+        ("rule:SWD/developer-diff", "SWL", "SWD or ORC"),
+        ("rule:SWD/release", "SWT", "SWD, ORC or SWL"),
+        ("rule:SWD/release", "WEL", "SWD, ORC or SWL"),
+        ("rule:ACL/twice", "SWL", "ACL, ORC or ACK"),
+    ] {
+        let expected = format!("refused: only {who} may set {key}, not {room}");
+        home.may_not(key, room, "home/rule", "b", &expected);
+    }
+    home.may_not(
+        "room:SWD",
+        "SWT",
+        "projects/software/tester",
+        CHILD,
+        "refused: only SWD or ORC may set room:SWD, not SWT",
+    );
+    home.may_not(
+        "room:SWD",
+        "SWL",
+        DEVELOPER,
+        CHILD,
+        "refused: only SWD or ORC may set room:SWD, not SWL",
+    );
+    home.may_not(
+        "room:SWD",
+        "SWD",
+        "projects/software/tester",
+        CHILD,
+        "refused: only ORC may change the folder of room:SWD, not SWD",
+    );
+    for body in [
+        "kind: orchestrator\nparent: SWL",
+        "kind: child room\nparent: ORC",
+        "parent: SWL",
+    ] {
+        home.may_not(
+            "room:SWD",
+            "SWD",
+            DEVELOPER,
+            body,
+            "refused: only ORC may change the kind or parent of room:SWD, not SWD",
+        );
+    }
+    home.may_not(
+        "room:ORC",
+        "ORC",
+        "projects/myelin",
+        "kind: orchestrator",
+        "refused: only MAG may change the folder of room:ORC, not ORC",
+    );
+    home.may_not(
+        "room:ORC",
+        "MAG",
+        "projects/orc",
+        "kind: child room",
+        "refused: no room may change the kind or parent of room:ORC",
+    );
+    for key in ["rule:tickets", "room:cotx"] {
+        home.may_not(
+            key,
+            "cotx",
+            "home/rule",
+            "b",
+            "refused: no room cotx; name a room that exists",
+        );
+    }
+}
+
+#[test]
+fn rooms_leads_and_setup_keep_their_own_work() {
+    let home = installed();
+    for (key, room) in [
+        ("rule:SWD/developer-diff", "SWD"),
+        ("rule:SWD/greeting", "SWD"),
+        ("flow:SWD/build", "SWD"),
+        ("flow:SWL/build", "SWL"),
+        ("rule:MAG/greeting", "MAG"),
+        ("rule:SWD/release", "SWL"),
+        ("rule:SWT/release", "SWL"),
+        ("rule:SWD/release", "SWL"),
+        ("rule:ACL/twice", "ACK"),
+        ("rule:WEM/ticket", "WEL"),
+        ("rule:SWD/permission", "ORC"),
+        ("rule:answer-style", "ORC"),
+        ("flow:SWD/build", "ORC"),
+        ("rule:ORC/permission", "MAG"),
+    ] {
+        home.may(key, room, "home/rule", "b");
+    }
+    let own = "kind: child room\nparent: SWL\ndoes: writes the code";
+    home.may("room:SWD", "SWD", DEVELOPER, own);
+    home.may("room:SWT", "ORC", "projects/software/qa", CHILD);
+    home.may("room:ORC", "MAG", "projects/shared", "kind: orchestrator");
+    home.may("room:NEW", "ORC", "projects/new", "kind: child room");
+    let out = home.ok(&["init", "software-house"]);
+    assert!(out.contains("software: added 0 rows"), "{out}");
+    home.ok(&["hooks"]);
+    let set = home.top.join("more/one/SKILL.md");
+    write(&set, "---\ndescription: One\n---\n");
+    home.ok(&["skills", &home.top.join("more").display().to_string()]);
+}

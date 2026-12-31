@@ -140,7 +140,16 @@ fn nothing_reaches_the_file_unmasked() {
         "log", "--as", "WEB", "--in", path, "--kind", "fact", "--title", secret, "--body", secret,
     ]);
     bench.succeeds(&[
-        "set", "rule:x", "--as", "WEB", "--in", path, "--title", secret, "--body", secret,
+        "set",
+        "rule:WEB/x",
+        "--as",
+        "WEB",
+        "--in",
+        path,
+        "--title",
+        secret,
+        "--body",
+        secret,
     ]);
     let bytes = std::fs::read(&bench.db).unwrap();
     let held = |needle: &str| {

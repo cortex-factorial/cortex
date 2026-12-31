@@ -16,7 +16,9 @@
 ## Rules and rooms
 
 - There is no command to retire or delete a key. `set` can only put a newer text over it.
-- `set` is not restricted: any existing room can change any rule, flow or room.
+- `set` checks which room `--as` names, and that name is not proven. It stops a room from changing another room's card or rules by mistake or under its own name; it is not a lock. A terminal, or a chat where the start hook has not run, can pass `--as ORC` and change anything.
+- A room may still change the text of its own card, rules and flows, including what it must not do and its `tools` line. A department lead may change a shared rule of its rooms.
+- `set` reads the kind and parent of a room from its card. A home with no `orchestrator` room has nobody who may set shared keys or add a room.
 - A room is whatever `--as` says. Only a chat where the start hook has run is held to its own room; a terminal can name any room.
 - The owner's yes to production is a rule for the rooms. `cotx` does not stop a release without it. Protect the production branch or environment on your Git host.
 - A room added with `set` gets no folder and no hooks.

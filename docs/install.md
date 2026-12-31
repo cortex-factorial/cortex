@@ -146,7 +146,7 @@ In the last line name everything you installed.
 | The index line of a skill whose description changed | not changed; the skill file itself is new |
 | `CLAUDE.md` and existing `settings.json` files | not changed |
 
-To take a new rule or flow text, copy it from the department's file and use `cotx set`: see [make-it-yours.md](make-it-yours.md).
+To take a new rule or flow text, copy it from the department's file and use `cotx set --as ORC`: see [make-it-yours.md](make-it-yours.md).
 
 ## Back up and restore
 

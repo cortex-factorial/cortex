@@ -1,6 +1,20 @@
 # Make it yours
 
-You can ask a room to make a change, or run the commands yourself. `set` is not limited to you: any existing room can change any key.
+You can ask a room to make a change, or run the commands yourself. `--as` says which room is writing, and `set` is limited by it:
+
+| Key | Who may set it |
+|---|---|
+| `rule:<name>`, `flow:<name>`, `skill:<name>` for all rooms | the orchestrator (ORC) |
+| a new `room:<ID>` | the orchestrator |
+| `rule:`, `flow:`, `skill:<ROOM>/<name>` | that room and the orchestrator |
+| `rule:<ROOM>/<name>` that the department shares | also the department lead (the `[HQ]` room that is the parent) |
+| `room:<ID>` | that room, but not its folder, kind or parent; and the orchestrator |
+| `rule:<ROOM>/permission` | the orchestrator, never the room itself |
+| the orchestrator's permission and folder | the assistant (MAG) |
+
+A rule is shared when two or more rooms of the department hold a text for it that the lead did not write, such as the rules `init` gives to every room of a department. In the shipped departments the leads are SWL, WEL, ACK, PRJ, SVC and BRG; the setup department has the assistant MAG alone.
+
+The name after `--as` is not proven. See [KNOWN-ISSUES.md](../KNOWN-ISSUES.md).
 
 ## Change a rule, a flow or a room
 
@@ -9,7 +23,7 @@ You can ask a room to make a change, or run the commands yourself. `set` is not 
 A rule for every room, and one for a single room:
 
 ```powershell
-cotx set rule:answer-style --as MAG --in home/rule --title "Answer in five lines at most." --body "Answer in five lines at most."
+cotx set rule:answer-style --as ORC --in home/rule --title "Answer in five lines at most." --body "Answer in five lines at most."
 cotx set rule:MAG/greeting --as MAG --in home/rule --title "Greeting" --body "Start the day with the list of open tickets."
 ```
 
@@ -161,7 +175,7 @@ cotx init home-kitchen
 
 ## Move a room
 
-Give the room a new folder with `set`, then run `init` for its department. `init` makes the folder and its hooks. Files in the old folder are not moved.
+Give the room a new folder with `set --as ORC` (`--as MAG` for ORC itself), then run `init` for its department. `init` makes the folder and its hooks. Files in the old folder are not moved.
 
 ## Connect a board
 

@@ -3,6 +3,7 @@ mod install;
 mod mask;
 mod moves;
 mod read;
+mod rights;
 mod skill;
 mod sql;
 mod store;
@@ -390,10 +391,9 @@ fn record(ledger: &mut Connection, kind: Kind, page: &Page) -> Result<i64> {
     ])?;
     require_shape(page.path, page.title)?;
     let transaction = ledger.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let own_room =
-        matches!(kind, Kind::Setting { key } if key.strip_prefix("room:") == Some(page.room));
-    if !own_room {
-        require_room(&transaction, page.room)?;
+    require_room(&transaction, page.room)?;
+    if let Kind::Setting { key } = kind {
+        rights::require_rights(&transaction, key, page)?;
     }
     let id = put(
         &transaction,

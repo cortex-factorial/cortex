@@ -9,4 +9,4 @@ A client gets a department folder of its own. The shipped ones stay as they are:
 5. A new skill goes to `.cotx/skills/<client>-<name>/SKILL.md`.
 6. `cotx init <client>`, then `cotx me --as` each room: every rule and flow of `harness.md` is there, and none it left out.
 
-Keys that are in the ledger already do not change with the files: use `cotx set`. The form of each file: `docs/make-it-yours.md` in the Cortex repository, or the folder of a shipped department.
+Keys that are in the ledger already do not change with the files: use `cotx set --as ORC`. The form of each file: `docs/make-it-yours.md` in the Cortex repository, or the folder of a shipped department.

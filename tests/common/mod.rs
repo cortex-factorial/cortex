@@ -41,7 +41,11 @@ impl Bench {
                 kind: Kind::Setting { key: &key },
                 path: "home/room",
                 title: room,
-                body: "",
+                body: if room == "ORC" {
+                    "kind: orchestrator"
+                } else {
+                    ""
+                },
             };
             cotx::put(&ledger, &entry).unwrap();
         }

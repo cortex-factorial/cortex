@@ -83,19 +83,31 @@ fn log_and_set_refusals() {
 }
 
 #[test]
-fn a_room_may_set_itself_into_being() {
+fn only_the_orchestrator_makes_a_room() {
     let bench = Bench::new();
-    let args = [
-        "set",
-        "room:NEW",
-        "--as",
-        "NEW",
-        "--in",
-        "home/room",
-        "--title",
-        "New room",
-    ];
-    assert!(bench.succeeds(&args).ends_with("set room:NEW"));
+    let args = |key: &'static str, room: &'static str| {
+        [
+            "set",
+            key,
+            "--as",
+            room,
+            "--in",
+            "home/room",
+            "--title",
+            "New room",
+        ]
+    };
+    bench.refused(&args("room:NEW", "NEW"), "no room NEW");
+    bench.refused(
+        &args("room:NEW", "WEB"),
+        "refused: only ORC may set room:NEW, not WEB",
+    );
+    bench.refused(&args("room:cotx", "cotx"), "no room cotx");
+    assert!(
+        bench
+            .succeeds(&args("room:NEW", "ORC"))
+            .ends_with("set room:NEW")
+    );
     bench.succeeds(&issue_with("--to", "NEW"));
 }
 

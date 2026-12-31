@@ -299,16 +299,16 @@ tools/wordcount
 cotx set <key> --as <room> --in <path> --title T [--body B]
 ```
 
-Puts a new text on a key: `room:<ID>`, `rule:<name>`, `flow:<name>`, `skill:<name>`, or `rule:<ROOM>/<name>` for one room. See [make-it-yours.md](make-it-yours.md).
+Puts a new text on a key: `room:<ID>`, `rule:<name>`, `flow:<name>`, `skill:<name>`, or `rule:<ROOM>/<name>` for one room. A room sets its own rules, flows and card; what is shared belongs to the orchestrator. Who may set which key: [make-it-yours.md](make-it-yours.md).
 
 ```
-> cotx set rule:answer-style --as MAG --in home/rule --title "Answer in five lines at most." --body "Answer in five lines at most."
+> cotx set rule:answer-style --as ORC --in home/rule --title "Answer in five lines at most." --body "Answer in five lines at most."
 120 set rule:answer-style
 ```
 
 ```
 > cotx get rule:answer-style
-120  2026-12-28T04:11:22Z  MAG  set  home/rule
+120  2026-12-28T04:11:22Z  ORC  set  home/rule
 Answer in five lines at most.
 key: rule:answer-style
 1 older, the last of them: cotx get 7
@@ -357,6 +357,7 @@ A refused command writes nothing, prints one line and exits with code 1.
 | `cotx check 121 --as MAG --saw again` | `refused: ticket 121 is issued; check needs it delivered` | Wait until the receiver has delivered. |
 | `cotx deliver 121 --as ORC` | `refused: missing or blank: --saw; deliver needs what was seen, asked or why` | Add `--saw` with what you ran and saw. |
 | `cotx check 121 --as ORC --saw fine` | `refused: only MAG may check ticket 121, not ORC` | Only the issuer checks. Let that room do it. |
+| `cotx set rule:SWD/permission --as SWT --in home/rule --title t` | `refused: only ORC may set rule:SWD/permission, not SWT` | A room changes what is its own. Ask the room that is named. |
 | `cotx issue --as MAG --to NOPE --in a --title t --uat u` | `refused: no room NOPE; name a room that exists` | Use a room id that exists, or install its department. |
 | `cotx issue --as MAG --to MAG --in a --title t --uat u` | `refused: --to is the issuer MAG; name another room` | Name another room. |
 | `cotx issue --as MAG --to ORC --in a` | `refused: missing or blank: --title, --uat; give each a value` | Give every option that is named. |

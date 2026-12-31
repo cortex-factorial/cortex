@@ -66,6 +66,15 @@ pub const NEWEST_STEP: &str = "SELECT kind FROM log WHERE of = ?1 ORDER BY id DE
 
 pub const KEY_EXISTS: &str = "SELECT EXISTS (SELECT 1 FROM log WHERE key = ?1)";
 
+pub const ROOM_CARDS: &str = "
+SELECT substr(key, 6), path, body FROM log
+WHERE id IN (SELECT max(id) FROM log WHERE key >= 'room:' AND key < 'room;' GROUP BY key)
+ORDER BY key
+";
+
+pub const WRITTEN_BY_ANOTHER: &str =
+    "SELECT EXISTS (SELECT 1 FROM log WHERE key = ?1 AND room <> ?2)";
+
 pub const SAME_TICKET: &str = "
 SELECT id FROM log AS ticket
 WHERE kind = 'issue' AND room = ?1 AND to_room = ?2 AND path = ?3 AND title = ?4
