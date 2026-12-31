@@ -7,6 +7,13 @@ cargo build --release
 cargo test
 ```
 
+The upgrade tests are left out of a plain run. They make a home with an earlier `cotx.exe`, named in `COTX_OLD`, and put the new one on top:
+
+```powershell
+$env:COTX_OLD = "C:\path\to\earlier\cotx.exe"
+cargo test --test upgrade -- --ignored
+```
+
 The tests have only been run on Windows. They copy `praxis\` and `skills\` into throwaway homes, so a change there can make a test fail.
 
 ## One matter per commit
