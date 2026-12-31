@@ -257,10 +257,10 @@ Writes down something that is not an order.
 ## find
 
 ```
-cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
+cotx find ["<words>"] [--in <path>] [--kind K] [--room R] [--old] [--page N]
 ```
 
-Keyword search: a row must hold all the words. Decisions come first among the first hits. When no row holds them all, rows holding some of them are listed instead, best first, under the line `near matches`; they show no text, open one with `cotx get`. Thai is written without spaces, so for near matches a Thai word is also compared three characters at a time. A word of one or two characters has no index and is looked for row by row; rows with it in the title come first. Five rows are shown a page; a last line says how many more there are and how to see them. Only the newest text of a key is searched; `--old` adds the replaced ones, after the current rows. `--kind` keeps one kind of row (decision, fact, incident, said, set, issue, accept, deliver, wait, check, reject, cancel) and `--room` the rows one room wrote.
+Keyword search: a row must hold all the words. Words may be left out when at least one of `--in`, `--kind` or `--room` is given; matching rows come newest first. Decisions come first among the first hits when words are searched. When no row holds them all, rows holding some of them are listed instead, best first, under the line `near matches`; they show no text, open one with `cotx get`. Thai is written without spaces, so for near matches a Thai word is also compared three characters at a time. A word of one or two characters has no index and is looked for row by row; rows with it in the title come first. Five rows are shown a page; a last line says how many more there are and how to see them. Only the newest text of a key is searched; `--old` adds the replaced ones, after the current rows. `--kind` keeps one kind of row (decision, fact, incident, said, set, issue, accept, deliver, wait, check, reject, cancel) and `--room` the rows one room wrote.
 
 ```
 > cotx find "hyphenated words"
@@ -368,7 +368,7 @@ cotx set <key> --as <room> --in <path> --title T [--body B]
 cotx retire <key> --as <room> --why W
 cotx get <id|key> ... [--all]
 cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
-cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
+cotx find ["<words>"] [--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx me --as <room>
 cotx help [command]  (also -h, --help)
 keys: room:<ID>  rule|flow|skill:<name> for all, :<ROOM>/<name> for one

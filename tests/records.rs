@@ -198,6 +198,11 @@ fn help_is_given_for_h_and_for_one_command() {
             "{args:?}: {one}"
         );
     }
+    let logged = bench.succeeds_lines(&["help", "log"]);
+    assert!(
+        logged.starts_with("cotx log ") && logged.lines().count() == 1,
+        "{logged}"
+    );
     let moved = bench.succeeds_lines(&["reject", "--help"]);
     assert!(
         moved.starts_with("cotx deliver|check|reject|cancel "),
@@ -274,6 +279,19 @@ fn get_takes_several_keys_and_a_missing_one_costs_one_line() {
     assert_eq!(
         both,
         format!("== rule:one\n{one}\n\n== rule:none\n{gone}\n\n== flow:two\n{two}")
+    );
+    let long = "x".repeat(1600);
+    let first = note(&bench, "fact", "a", "first", &long);
+    let second = note(&bench, "fact", "a", "second", "short");
+    let single = bench.succeeds_lines(&["get", &first]);
+    assert!(single.starts_with(&format!("{first}  ")) && !single.starts_with("== "));
+    let batch = bench.succeeds_lines(&["get", &first, &second, "--all"]);
+    assert!(
+        batch.contains(&format!("== {first}\n"))
+            && batch.contains(&long)
+            && batch.contains(&format!("== {second}\n"))
+            && batch.contains("short"),
+        "{batch}"
     );
 }
 

@@ -88,7 +88,7 @@ fn find_wants_every_word_in_thai_too_and_short_words_count() {
         bench.succeeds_lines(&["find", odd]);
     }
     bench.refused(&["find", " "], "no words to find");
-    bench.refused(&["find"], "needs an id, key or words");
+    bench.refused(&["find"], "no words to find");
     bench.refused(&["find", "a", "b"], "unexpected argument b");
 }
 
@@ -391,4 +391,109 @@ fn ls_refuses_a_step_kind_and_quotes_a_path_with_a_space() {
 fn find_refuses_more_words_than_it_can_weigh() {
     let bench = Bench::new();
     bench.refused(&["find", &"zq ".repeat(1100)], "at most 200 words");
+}
+
+#[test]
+fn find_lists_newest_first_without_words_when_a_filter_is_given() {
+    let bench = Bench::new();
+    let d1 = note(&bench, "decision", "a/one", "first decision", "body d1");
+    let f1 = note(&bench, "fact", "a/two", "first fact", "body f1");
+    let d2 = note(&bench, "decision", "b", "second decision", "body d2");
+    let f2 = note(&bench, "fact", "a/two", "second fact", "body f2");
+    let f3 = id_of(&bench.succeeds(&[
+        "log", "--as", "API", "--in", "a/two", "--kind", "fact", "--title", "api fact", "--body",
+        "body api",
+    ]));
+    for args in [
+        &["find", "--kind", "decision"][..],
+        &["find", "", "--kind", "decision"],
+        &["find", "   ", "--kind", "decision"],
+    ] {
+        let out = bench.succeeds_lines(args);
+        let lines: Vec<&str> = out.lines().collect();
+        assert_eq!(lines[0], "2 found", "{args:?}: {out}");
+        assert!(lines[1].starts_with(&format!("{d2}  ")), "{out}");
+        assert_eq!(lines[2], "body d2", "{out}");
+        assert!(lines[3].starts_with(&format!("{d1}  ")), "{out}");
+        assert_eq!(lines[4], "body d1", "{out}");
+    }
+    let under_a = bench.succeeds_lines(&["find", "--in", "a"]);
+    let ids: Vec<&str> = under_a
+        .lines()
+        .skip(1)
+        .filter(|line| line.contains("  ["))
+        .map(|line| line.split(' ').next().unwrap())
+        .collect();
+    assert_eq!(ids, [f3.as_str(), f2.as_str(), f1.as_str(), d1.as_str()]);
+    assert!(under_a.contains("body api") && under_a.contains("body f2"));
+    assert!(!under_a.contains("body f1") && !under_a.contains("body d1"));
+    let by_room = bench.succeeds_lines(&["find", "--room", "API"]);
+    assert!(by_room.starts_with("1 found") && by_room.contains("api fact"));
+    let combined = bench.succeeds_lines(&["find", "--in", "a", "--kind", "fact", "--room", "WEB"]);
+    assert!(
+        combined.starts_with("2 found")
+            && combined.contains("second fact")
+            && combined.contains("first fact")
+            && !combined.contains("api fact"),
+        "{combined}"
+    );
+    let ticket = bench.issued();
+    bench.succeeds(&["accept", &ticket, "--as", "WEB"]);
+    bench.succeeds(&["deliver", &ticket, "--as", "WEB", "--saw", "checked live"]);
+    let steps = bench.succeeds_lines(&["find", "--kind", "deliver"]);
+    assert!(
+        steps.starts_with("1 found") && steps.contains("checked live"),
+        "{steps}"
+    );
+    for number in 0..6 {
+        note(
+            &bench,
+            "incident",
+            "ops",
+            &format!("incident {number}"),
+            &format!("detail {number}"),
+        );
+    }
+    let page1 = bench.succeeds_lines(&["find", "--kind", "incident"]);
+    assert!(page1.starts_with("6 found"), "{page1}");
+    assert!(page1.contains("detail 5") && page1.contains("detail 4"));
+    assert!(!page1.contains("detail 3"));
+    assert!(page1.ends_with("\n1 more: add --page 2"), "{page1}");
+    let page2 = bench.succeeds_lines(&["find", "--kind", "incident", "--page", "2"]);
+    assert!(page2.contains("incident 0") && !page2.contains("detail 0"));
+    let old_id = id_of(&set(&bench, "rule:old-filter", "old title", "old body"));
+    bench.succeeds(&[
+        "set",
+        "rule:old-filter",
+        "--as",
+        "ORC",
+        "--in",
+        "home/rule",
+        "--title",
+        "new title",
+        "--body",
+        "new body",
+    ]);
+    let replaced = bench.succeeds_lines(&["find", "--in", "home/rule", "--old"]);
+    assert!(
+        replaced.contains("new title") && replaced.contains(&format!("{old_id}  ")),
+        "{replaced}"
+    );
+    let none = bench.succeeds_lines(&["find", "--kind", "cancel", "--room", "API"]);
+    assert_eq!(
+        none,
+        "nothing matches; try no --kind, no --room, or cotx ls"
+    );
+    for bad in [
+        &["find"][..],
+        &["find", ""],
+        &["find", "   "],
+        &["find", "--old"],
+        &["find", "--page", "1"],
+        &["find", "--in", ""],
+        &["find", "--in", "/"],
+        &["find", "--in", "   "],
+    ] {
+        bench.refused(bad, "no words to find");
+    }
 }
