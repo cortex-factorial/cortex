@@ -2,8 +2,11 @@ use std::fs;
 use std::io::{Write, read_to_string, stderr, stdin};
 use std::path::{Path, PathBuf};
 
-use crate::{Error, Note, Page, Result, TITLE_LIMIT, log, mask, me, open, refuse, sql};
+use crate::read::start_card;
+use crate::{Error, Note, Page, Result, TITLE_LIMIT, log, mask, open, refuse, sql};
 use rusqlite::{Connection, OptionalExtension, params};
+
+const CARD_BUDGET: usize = 9_900;
 
 pub fn hook(event: &str, ledger: &Path) -> String {
     let done = (|| {
@@ -52,7 +55,7 @@ fn start(file: &Path, folder: &str, session: &str) -> Result<String> {
         }
         Ok(())
     });
-    let card = me(&ledger, &room)?.chars().take(9_900).collect();
+    let card = start_card(&ledger, &room, CARD_BUDGET)?;
     let kept = keep_room(file, session, &room);
     for done in [put_back, kept, crate::store::backup(&ledger, file)] {
         if let Err(cause) = done {

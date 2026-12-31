@@ -99,7 +99,7 @@ Orders work from another room. `--in` is `project/topic`. `--uat` is what must b
 cotx me --as <room>
 ```
 
-The room card: who the room is, what waits for it, its flows with their steps, its skills and its rules.
+The room card: who the room is, what waits for it, its flows with their steps, its skills and its rules. Nothing is left out or cut here; the card a chat gets at its start is fitted to 9,900 characters ([the room card](how-it-works.md#the-room-card)).
 
 ```
 > cotx me --as ORC

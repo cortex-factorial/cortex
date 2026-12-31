@@ -460,3 +460,114 @@ fn a_session_id_that_is_no_file_name_is_not_kept() {
     assert!(home.inside("chats").is_empty());
     assert!(!home.bench.folder.join(".cotx/up").exists());
 }
+
+fn keep(ledger: &Connection, by: &str, key: &str, title: &str, body: &str) {
+    let entry = Entry {
+        room: by,
+        kind: Kind::Setting { key },
+        path: "home/rule",
+        title,
+        body,
+    };
+    cotx::put(ledger, &entry).unwrap();
+}
+
+fn wait_for_web(ledger: &Connection, title: &str) {
+    let entry = Entry {
+        room: "LIVE",
+        kind: Kind::Issue {
+            receiver: "WEB",
+            uat: "u",
+        },
+        path: "projects/web",
+        title,
+        body: "",
+    };
+    cotx::put(ledger, &entry).unwrap();
+}
+
+fn lines_with(card: &str, part: &str) -> usize {
+    card.lines().filter(|line| line.starts_with(part)).count()
+}
+
+#[test]
+fn a_full_card_keeps_the_most_needed_and_counts_the_rest() {
+    let home = Home::new();
+    let ledger = cotx::open(&home.ledger).unwrap();
+    for number in 0..12 {
+        wait_for_web(&ledger, &format!("ticket {number:02}"));
+    }
+    for number in 0..20 {
+        let key = format!("rule:shared{number:02}");
+        keep(&ledger, "cotx", &key, &"s".repeat(200), "");
+    }
+    keep(&ledger, "cotx", "rule:WEB/permission", "p", "may: read");
+    keep(&ledger, "cotx", "rule:WEB/shipped", "t", "a room rule");
+    for number in 0..150 {
+        let key = format!("rule:owner{number:03}");
+        let title = format!("กฎเจ้าของข้อ {number} {}", "ก้ำ".repeat(20));
+        keep(&ledger, "WEB", &key, &title, "");
+    }
+    let huge = format!("HUGE {}", "ยาว😀".repeat(5000));
+    keep(&ledger, "WEB", "rule:WEB/huge", "h", &huge);
+    let card = home.start("projects/web", "s-1");
+    let length = card.chars().count();
+    assert!((9_000..=9_900).contains(&length), "{length}");
+    assert!(card.contains("rule:WEB/permission  may: read"), "{card}");
+    let cut = card
+        .lines()
+        .find(|line| line.starts_with("rule:WEB/huge  HUGE "))
+        .unwrap();
+    assert!(cut.chars().count() < 1_000, "{cut}");
+    assert!(cut.ends_with("… cotx get rule:WEB/huge --all"), "{cut}");
+    assert_eq!(card.matches("-> accept").count(), 8);
+    let at = |part: &str| card.find(part).unwrap_or_else(|| panic!("{part}: {card}"));
+    assert!(at("rule:WEB/permission") < at("rule:WEB/huge"));
+    assert!(at("rule:WEB/huge") < at("rule:owner149"));
+    assert!(at("rule:owner149") < at("rule:owner148"));
+    assert!(!card.contains("rule:owner000"));
+    let owners = 150 - lines_with(&card, "rule:owner");
+    let last = card.lines().last().unwrap();
+    for part in [
+        "tickets 4".to_string(),
+        format!("added or changed rules {owners}"),
+        "shared rules 20".into(),
+        "cotx me --as WEB".into(),
+    ] {
+        assert!(last.contains(&part), "{part}: {last}");
+    }
+    let whole = text(
+        &home
+            .command(&["me", "--as", "WEB"])
+            .output()
+            .unwrap()
+            .stdout,
+    );
+    for line in card.lines().rev().skip(1).filter(|line| *line != cut) {
+        assert!(whole.lines().any(|full| full == line), "{line}");
+    }
+    assert_eq!(lines_with(&whole, "rule:owner"), 150);
+    assert_eq!(lines_with(&whole, "rule:shared"), 20);
+    assert_eq!(whole.matches("-> accept").count(), 12);
+    assert!(whole.contains("rule:WEB/shipped  a room rule"));
+    assert!(whole.contains(&"ยาว😀".repeat(5000)));
+}
+
+#[test]
+fn a_replaced_rule_shows_its_newest_text_and_counts_as_changed() {
+    let home = Home::new();
+    let ledger = cotx::open(&home.ledger).unwrap();
+    keep(&ledger, "cotx", "rule:aaa", "shipped text", "");
+    keep(&ledger, "cotx", "rule:bbb", "another shipped text", "");
+    keep(&ledger, "WEB", "rule:zzz", "first owner text", "");
+    for word in ["second", "third"] {
+        keep(&ledger, "WEB", "rule:bbb", &format!("{word} text"), "");
+    }
+    let card = home.start("projects/web", "s-1");
+    assert!(
+        card.trim_end().ends_with(
+            "no ticket waits for you\nrule:bbb  third text\nrule:zzz  first owner text\nrule:aaa  shipped text"
+        ),
+        "{card}"
+    );
+}

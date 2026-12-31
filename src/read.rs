@@ -16,7 +16,6 @@ const FIND_PAGE: usize = 5;
 const GOOD_HITS: usize = 50;
 const SHOWN_WHOLE: usize = 2;
 const ME_TICKETS: usize = 8;
-const ME_KEYS: usize = 30;
 const KINDS: [&str; 12] = [
     "decision", "fact", "incident", "said", "set", "issue", "accept", "deliver", "wait", "check",
     "reject", "cancel",
@@ -429,6 +428,40 @@ fn search(
 }
 
 pub fn me(ledger: &Connection, room: &str) -> Result<String> {
+    card(ledger, room, None)
+}
+
+pub(crate) fn start_card(ledger: &Connection, room: &str, budget: usize) -> Result<String> {
+    card(ledger, room, Some(budget))
+}
+
+const CARD_LINE: usize = 900;
+const CARD_PERMISSION: usize = 2000;
+const CARD_PARTS: [&str; 8] = [
+    "",
+    "tickets",
+    "permission rules",
+    "added or changed rules",
+    "room rules",
+    "flows",
+    "shared rules",
+    "skills",
+];
+const PART_TICKET: usize = 1;
+const PART_PERMISSION: usize = 2;
+const PART_ADDED: usize = 3;
+const PART_ROOM: usize = 4;
+const PART_FLOW: usize = 5;
+const PART_SHARED: usize = 6;
+const PART_SKILL: usize = 7;
+
+struct Item {
+    part: usize,
+    newest: i64,
+    text: String,
+}
+
+fn card(ledger: &Connection, room: &str, budget: Option<usize>) -> Result<String> {
     if room.trim().is_empty() {
         return refuse("missing or blank: --as; name your room");
     }
@@ -443,11 +476,6 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
         let _ = write!(out, "\nyour folder: {folder}");
     }
     long(&mut out, "", &own.body, own.id, false);
-    let more = |out: &mut String, count: usize, what: &str| {
-        if count > 0 {
-            let _ = write!(out, "\nand {count} more {what}");
-        }
-    };
     let mut turns = turns(ledger, room)?;
     let assistant = own.body.lines().any(|line| line == "kind: assistant");
     if assistant {
@@ -463,14 +491,31 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
             );
         }
     }
-    for line in turns.iter().take(ME_TICKETS) {
-        let _ = write!(out, "\n{line}");
-    }
-    let left = turns.len().saturating_sub(ME_TICKETS);
-    more(&mut out, left, "tickets");
     if turns.is_empty() {
         out.push_str("\nno ticket waits for you");
     }
+    let shown = budget.map_or(turns.len(), |_| turns.len().min(ME_TICKETS));
+    let mut omitted = [0; CARD_PARTS.len()];
+    omitted[PART_TICKET] = turns.len() - shown;
+    let item = |part, text| Item {
+        part,
+        newest: 0,
+        text,
+    };
+    let mut items: Vec<Item> = turns
+        .into_iter()
+        .take(shown)
+        .map(|line| item(PART_TICKET, line))
+        .collect();
+    let whole_line = |key: &str, text: &str, limit: usize| {
+        let text = text.replace(char::is_control, " ");
+        let (start, more) = cut(&text, budget.map_or(usize::MAX, |_| limit));
+        if more > 0 {
+            format!("{start}… cotx get {key} --all")
+        } else {
+            start
+        }
+    };
     let mut keys = ledger.prepare(sql::KEYS_FOR_ROOM)?;
     let known_as = alias(&own.body);
     let (mut named, mut used) = (BTreeSet::new(), BTreeSet::new());
@@ -496,22 +541,44 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
             kind != "skill" || !named.contains(name) || used.contains(name)
         });
         if kind == "skill" && !lines.is_empty() {
-            let _ = write!(out, "\nskills: cotx get skill:{room}/<name>");
+            items.push(item(0, format!("skills: cotx get skill:{room}/<name>")));
         }
-        for (key, title, body) in lines.iter().take(ME_KEYS) {
+        let mut found = Vec::new();
+        for (key, title, body) in &lines {
             let for_lead =
                 known_as == "worker" && body.lines().any(|line| line == "for: orchestrator");
             let whole = kind == "rule" && key.starts_with(&mine) && !body.is_empty() && !for_lead;
+            let permission = kind == "rule" && *key == format!("{mine}permission");
+            let limit = if permission {
+                CARD_PERMISSION
+            } else {
+                CARD_LINE
+            };
             let words = match kind {
-                _ if whole => body.replace(char::is_control, " "),
+                _ if whole => whole_line(key, body, limit),
                 "skill" if key.contains('/') => short(title, SKILL_LIMIT),
                 "skill" => title.replace(char::is_control, " "),
                 _ => one_line(title),
             };
-            let _ = write!(out, "\n{key}  {words}");
+            let mut entry = item(PART_SKILL, format!("{key}  {words}"));
+            if kind == "rule" {
+                let row = ledger.query_row(sql::NEWEST_OF_KEY, [key], Row::from)?;
+                entry.part = if permission {
+                    PART_PERMISSION
+                } else if row.room != "cotx" {
+                    entry.newest = row.id;
+                    PART_ADDED
+                } else if key.starts_with(&mine) {
+                    PART_ROOM
+                } else {
+                    PART_SHARED
+                };
+            }
             if kind != "flow" {
+                found.push(entry);
                 continue;
             }
+            entry.part = PART_FLOW;
             let steps = steps(body);
             let part = |step: &Step| step.who == room || step.who == known_as;
             for step in steps.iter().filter(|step| !step.skill.is_empty()) {
@@ -528,13 +595,69 @@ pub fn me(ledger: &Connection, room: &str) -> Result<String> {
                         skill => format!("{} {} ({skill})", step.name, step.who),
                     })
                     .collect();
-                let _ = write!(out, "\n  {}", line.join(" > "));
+                let line = whole_line(key, &line.join(" > "), CARD_LINE);
+                let _ = write!(entry.text, "\n  {line}");
+            }
+            found.push(entry);
+        }
+        found.sort_by_key(|entry| (entry.part, -entry.newest));
+        items.append(&mut found);
+    }
+    Ok(fit(room, out, &items, omitted, budget))
+}
+
+fn left_out(room: &str, omitted: &[usize; CARD_PARTS.len()]) -> String {
+    let parts: Vec<String> = CARD_PARTS
+        .iter()
+        .zip(omitted)
+        .filter(|(_, count)| **count > 0)
+        .map(|(name, count)| format!("{name} {count}"))
+        .collect();
+    format!(
+        "left out of this card: {}. See everything: cotx me --as {room}",
+        parts.join(", ")
+    )
+}
+
+fn fit(
+    room: &str,
+    mut out: String,
+    items: &[Item],
+    mut omitted: [usize; CARD_PARTS.len()],
+    budget: Option<usize>,
+) -> String {
+    let size = |text: &str| text.chars().count() + 1;
+    let whole = out.chars().count() + items.iter().map(|item| size(&item.text)).sum::<usize>();
+    let all_fit = budget.is_none_or(|limit| whole <= limit && omitted[PART_TICKET] == 0);
+    let mut taken = vec![all_fit; items.len()];
+    if let Some(limit) = budget.filter(|_| !all_fit) {
+        let mut worst = omitted;
+        for item in items {
+            worst[item.part] += 1;
+        }
+        worst[0] = 0;
+        let mut used = out.chars().count() + size(&left_out(room, &worst));
+        let mut order: Vec<usize> = (0..items.len()).collect();
+        order.sort_by_key(|at| items[*at].part);
+        for at in order {
+            let need = size(&items[at].text);
+            if items[at].part == 0 || used + need <= limit {
+                taken[at] = true;
+                used += need;
+            } else {
+                omitted[items[at].part] += 1;
             }
         }
-        let left = lines.len().saturating_sub(ME_KEYS);
-        more(&mut out, left, &format!("{kind}s"));
     }
-    Ok(out)
+    for (item, _) in items.iter().zip(&taken).filter(|(_, taken)| **taken) {
+        out.push('\n');
+        out.push_str(&item.text);
+    }
+    if omitted.iter().any(|count| *count > 0) {
+        out.push('\n');
+        out.push_str(&left_out(room, &omitted));
+    }
+    out
 }
 
 struct Step<'a> {

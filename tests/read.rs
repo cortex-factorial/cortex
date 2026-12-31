@@ -323,7 +323,7 @@ fn me_shows_the_room_its_keys_and_only_its_turns() {
 }
 
 #[test]
-fn me_stays_short_with_many_tickets_and_rules() {
+fn me_lists_every_ticket_and_rule() {
     let bench = Bench::new();
     let mut ledger = cotx::open(&bench.db).unwrap();
     let mut ids = Vec::new();
@@ -352,15 +352,14 @@ fn me_stays_short_with_many_tickets_and_rules() {
         cotx::set(&mut ledger, &format!("rule:r{number:03}"), &page).unwrap();
     }
     let first = bench.succeeds_lines(&["me", "--as", "WEB"]);
-    assert_eq!(first.lines().count(), 1 + 30 + 1 + 8 + 1, "{first}");
-    assert!(first.ends_with("\nand 70 more rules"), "{first}");
-    assert!(first.contains("\nand 32 more tickets\nrule:"), "{first}");
-    assert!(first.contains("ticket 01") && !first.contains("ticket 09"));
+    let count = |part: &str| first.lines().filter(|line| line.contains(part)).count();
+    assert_eq!(count("  a rule"), 100, "{first}");
+    assert!(!first.contains(" more "), "{first}");
     let shown: Vec<&str> = first
         .lines()
         .filter_map(|line| line.split("  ").nth(1))
         .filter(|title| title.starts_with("ticket "))
         .collect();
-    let expected: Vec<String> = (1..9).map(|number| format!("ticket {number:02}")).collect();
-    assert_eq!(shown, expected);
+    assert_eq!(shown.len(), 40);
+    assert_eq!(shown.last(), Some(&"ticket 00"));
 }

@@ -48,13 +48,15 @@ A room acts only when its chat is woken. `cotx` itself opens and wakes nothing. 
 
 ## The room card
 
-`cotx me --as <room>` prints the card. The start hook shows the same text to the chat.
+`cotx me --as <room>` prints the card with everything on it. The start hook shows the same card to the chat, fitted to 9,900 characters.
 
 1. The room's code and name, the full path of its folder, then what it is, when it is used, what it needs, does and does not do.
-2. Tickets where it is this room's turn, at most 8. The assistant room also sees questions that other rooms have asked you.
+2. Tickets where it is this room's turn. The assistant room also sees questions that other rooms have asked you.
 3. Its flows: when each is used and, where the room takes part, the steps with who does them and which skill they need.
 4. Its skills: name and a short description. A set you added later is one line.
-5. Rules: its own in full; shared ones, and in a child room those written for its lead, as one short line.
+5. Rules: its own in full; shared ones, and in a child room those written for its lead, as one short line. The room's permission rule comes first, then rules set or changed with `cotx set`, newest first, then the rules that came with the department: the room's own, then the shared ones. Only the newest text of a rule is shown.
+
+At the start of a chat the card shows at most 8 tickets, and an own rule or the steps of a flow longer than 900 characters (2,000 for the permission rule) are cut, with the command that prints the whole text. When the card is still too long, lines are taken in this order until it is full, whole lines only: tickets, permission rule, set or changed rules, the room's own rules, flows, shared rules, skills. A line that does not fit is passed over and a shorter one after it may still go in. The last line counts what was left out of each kind; `cotx me --as <room>` shows all of it.
 
 The rest is read with `cotx get <key> ...`, several keys in one call; the home's `CLAUDE.md` and the shared rule `index` tell a room to read a step that way. For a skill, `cotx get skill:<ROOM>/<name>` prints its whole file and the folder where its other files lie, so a chat stays in its own folder. Skills are not put in `.claude\skills`: Claude Code would then add the name and description of every one of them to every chat.
 
