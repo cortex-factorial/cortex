@@ -19,7 +19,7 @@ cotx deliver|check|reject|cancel <id> --as <room> --saw S
 cotx wait <id> --as <room> --saw "<question to the owner>"
 cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
 cotx set <key> --as <room> --in <path> --title T [--body B]
-cotx get <id|key> [--all]
+cotx get <id|key> ... [--all]
 cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx me --as <room>
@@ -70,7 +70,7 @@ fn shape(name: &str) -> Option<Shape> {
         ),
         "log" => (&["--as", "--in", "--kind", "--title", "--body"], &[], 0, 0),
         "set" => (&["--as", "--in", "--title", "--body"], &[], 1, 1),
-        "get" => (&[], &["--all"], 1, 1),
+        "get" => (&[], &["--all"], 1, usize::MAX),
         "ls" => (&["--in", "--kind", "--room", "--page"], &["--old"], 0, 1),
         "find" => (&["--in", "--kind", "--room", "--page"], &["--old"], 1, 1),
         "me" => (&["--as"], &[], 0, 0),
@@ -202,7 +202,7 @@ fn run(raw: Vec<OsString>) -> Result<String> {
             let id = cotx::set(&mut ledger, key, &page(&line))?;
             Ok(format!("{id} set {key}"))
         }
-        "get" => cotx::get(&ledger, line.first(), line.options.contains_key("--all")),
+        "get" => cotx::get(&ledger, &line.plain, line.options.contains_key("--all")),
         "ls" => {
             let path = match (line.plain.first(), line.options.get("--in")) {
                 (Some(_), Some(_)) => return refuse("give a path or --in, not both"),

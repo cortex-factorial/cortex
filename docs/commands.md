@@ -196,10 +196,12 @@ The issuer passes a delivery. The ticket is closed.
 ## get
 
 ```
-cotx get <id|key> [--all]
+cotx get <id|key> ... [--all]
 ```
 
 One row or the newest text of a key. For a ticket it also shows every step. `--all` prints long text whole.
+
+Several ids or keys may stand in one call, so a room reads what a step needs at once. Each page starts with a line `== <what was asked>`; one that is not there prints its refusal line in its place and the others are still shown. The call fails only when none is found.
 
 ```
 > cotx get 110
@@ -335,7 +337,7 @@ cotx deliver|check|reject|cancel <id> --as <room> --saw S
 cotx wait <id> --as <room> --saw "<question to the owner>"
 cotx log --as <room> --in <path> --kind decision|fact|incident --title T [--body B]
 cotx set <key> --as <room> --in <path> --title T [--body B]
-cotx get <id|key> [--all]
+cotx get <id|key> ... [--all]
 cotx ls [path|--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx find "<words>" [--in <path>] [--kind K] [--room R] [--old] [--page N]
 cotx me --as <room>

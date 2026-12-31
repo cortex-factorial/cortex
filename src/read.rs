@@ -3,7 +3,7 @@ use std::fmt::Write;
 
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
-use crate::{Result, Row, State, Who, refuse, require_room, row, sql, state_after, ticket};
+use crate::{Error, Result, Row, State, Who, refuse, require_room, row, sql, state_after, ticket};
 
 const BODY_LIMIT: usize = 1500;
 const HIT_LIMIT: usize = 700;
@@ -94,7 +94,36 @@ fn long(out: &mut String, label: &str, text: &str, id: i64, all: bool) {
     }
 }
 
-pub fn get(ledger: &Connection, what: &str, all: bool) -> Result<String> {
+pub fn get<S: AsRef<str>>(ledger: &Connection, asked: &[S], all: bool) -> Result<String> {
+    if let [what] = asked {
+        return one(ledger, what.as_ref(), all);
+    }
+    let mut found = 0;
+    let mut pages = Vec::with_capacity(asked.len());
+    let mut lost = None;
+    for what in asked {
+        let what = what.as_ref();
+        let page = match one(ledger, what, all) {
+            Ok(page) => {
+                found += 1;
+                page
+            }
+            Err(Error::Refused(why)) => {
+                let line = Error::Refused(why.clone()).to_string();
+                lost.get_or_insert(why);
+                line
+            }
+            Err(other) => return Err(other),
+        };
+        pages.push(format!("== {what}\n{page}"));
+    }
+    match lost {
+        Some(why) if found == 0 => refuse(why),
+        _ => Ok(pages.join("\n\n")),
+    }
+}
+
+fn one(ledger: &Connection, what: &str, all: bool) -> Result<String> {
     let number = what.parse::<i64>();
     let found = match number {
         Ok(id) => row(ledger, id)?,

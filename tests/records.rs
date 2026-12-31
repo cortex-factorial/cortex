@@ -37,7 +37,7 @@ fn log_writes_three_kinds_and_said_only_from_the_library() {
         body: "ทำต่อ",
     };
     let id = cotx::log(&mut ledger, Note::Said, &page).unwrap();
-    let shown = cotx::get(&ledger, &id.to_string(), false).unwrap();
+    let shown = cotx::get(&ledger, &[id.to_string()], false).unwrap();
     assert!(shown.contains("  said  ") && shown.contains("ทำต่อ"));
 }
 
@@ -150,7 +150,7 @@ fn get_shows_a_ticket_with_state_and_steps_and_cuts_long_text() {
     bench.refused(&["get", "999"], "no row or key 999");
     bench.refused(&["get", "rule:none"], "no row or key rule:none");
     bench.refused(&["get"], "needs an id");
-    bench.refused(&["get", "1", "2"], "unexpected argument 2");
+    bench.refused(&["get", "998", "999"], "no row or key 998");
 }
 
 fn id_of_step(bench: &Bench) -> String {
@@ -256,4 +256,19 @@ fn every_option_of_every_command_is_read() {
     set(&bench, "rule:r", "set-title", "set-body");
     let shown = bench.succeeds_lines(&["get", "rule:r"]);
     assert!(shown.contains("ORC  set  home/rule\nset-title") && shown.ends_with("set-body"));
+}
+
+#[test]
+fn get_takes_several_keys_and_a_missing_one_costs_one_line() {
+    let bench = Bench::new();
+    set(&bench, "rule:one", "first rule", "");
+    set(&bench, "flow:two", "second flow", "");
+    let one = bench.succeeds_lines(&["get", "rule:one"]);
+    let two = bench.succeeds_lines(&["get", "flow:two"]);
+    let both = bench.succeeds_lines(&["get", "rule:one", "rule:none", "flow:two"]);
+    let gone = "refused: no row or key rule:none; try cotx find or cotx ls";
+    assert_eq!(
+        both,
+        format!("== rule:one\n{one}\n\n== rule:none\n{gone}\n\n== flow:two\n{two}")
+    );
 }
